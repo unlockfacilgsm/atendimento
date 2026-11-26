@@ -1,0 +1,46 @@
+# Plataforma de Atendimento (SaaS multiempresa)
+
+Plataforma de atendimento, CRM e automação via WhatsApp, multiempresa desde a fundação.
+Produto independente: não compartilha servidor, banco nem login com nenhum outro sistema.
+
+## Estrutura
+
+```
+apps/api         API (Node + TypeScript + Fastify), migrations SQL, testes de integração
+apps/web         Painel (React + TypeScript + Vite + Tailwind)
+packages/shared  Permissões, limites de plano e validações usados pelos dois lados
+infra/           docker-compose (Postgres 16 + pgvector, Redis 7)
+docs/            Auditoria, plano e relatório de cada fase
+```
+
+## Rodar localmente
+
+Pré-requisitos: Node 22+, Docker Desktop.
+
+```bash
+npm install
+npm run infra:up                  # Postgres :5441 e Redis :6381
+cp apps/api/.env.example apps/api/.env   # gere JWT_SECRET e ENCRYPTION_KEY (comandos no arquivo)
+npm run build:shared
+npm run seed                      # aplica migrations e cria os planos iniciais
+npm run create-platform-admin -w @plataforma/api -- admin@exemplo.com "Seu Nome" "SenhaForte123"
+npm run dev:api                   # http://localhost:3200  (Swagger em /api/docs)
+npm run dev:web                   # http://localhost:5190
+```
+
+- Painel das empresas: `http://localhost:5190` (cadastro em `/cadastro`)
+- Painel do SaaS: `http://localhost:5190/saas`
+
+## Testes
+
+```bash
+npm test   # 37 testes de integração contra o banco plataforma_test (recriado a cada execução)
+```
+
+Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,
+troca de senha, pessoa em várias empresas, **isolamento entre empresas (API e RLS no banco)**,
+permissões, limites de plano, suspensão, exclusão com retenção, cobrança automática.
+
+## Decisões de arquitetura
+
+Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md).

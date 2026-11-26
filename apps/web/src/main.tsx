@@ -1,0 +1,73 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import './index.css';
+import { ApiError } from './lib/api';
+import { AuthProvider, useAuth } from './lib/auth';
+import { applyTheme } from './lib/theme';
+import { LoadingBlock, ToastProvider } from './components/ui';
+import { AppShell } from './components/AppShell';
+import { MODULES } from './components/modules';
+import { LoginPage } from './pages/auth/Login';
+import { SignupPage } from './pages/auth/Signup';
+import { ForcedPasswordChange } from './pages/auth/ChangePassword';
+import { DashboardPage } from './pages/app/Dashboard';
+import { TeamPage } from './pages/app/Team';
+import { SettingsPage } from './pages/app/Settings';
+import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
+import { PlatformApp } from './pages/platform/PlatformApp';
+
+applyTheme();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 15_000,
+      refetchOnWindowFocus: true,
+      // Erro de permissão/validação não melhora tentando de novo.
+      retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
+    },
+  },
+});
+
+function TenantRoutes() {
+  const { status, me, can } = useAuth();
+  if (status === 'loading') return <div className="h-full"><LoadingBlock /></div>;
+  if (status === 'anon') {
+    return (
+      <Routes>
+        <Route path="/cadastro" element={<SignupPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    );
+  }
+  if (me?.user.mustChangePassword) return <ForcedPasswordChange />;
+  const pending = MODULES.filter(m => m.phase !== null && (!m.permission || can(m.permission)));
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<DashboardPage />} />
+        {can('team.manage') && <Route path="equipe" element={<TeamPage />} />}
+        <Route path="configuracoes" element={<SettingsPage />} />
+        {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/saas/*" element={<PlatformApp />} />
+            <Route path="*" element={<AuthProvider><TenantRoutes /></AuthProvider>} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

@@ -1,0 +1,79 @@
+import Fastify, { type FastifyError } from 'fastify';
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import { config } from './config.js';
+import { redis } from './lib/redis.js';
+import { AppError } from './lib/errors.js';
+import { appPool } from './db/pool.js';
+import { authRoutes } from './routes/auth.js';
+import { teamRoutes } from './routes/team.js';
+import { tenantAdminRoutes } from './routes/tenant-admin.js';
+import { platformRoutes } from './routes/platform.js';
+
+export async function buildApp() {
+  const app = Fastify({
+    trustProxy: true,
+    bodyLimit: 256 * 1024,
+    logger: config.isTest ? false : {
+      level: config.isProd ? 'info' : 'debug',
+      // Nunca registrar credenciais nem tokens nos logs.
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', '*.password', '*.newPassword', '*.currentPassword'],
+      ...(config.isProd ? {} : { transport: undefined }),
+    },
+    genReqId: () => crypto.randomUUID(),
+  });
+
+  await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } });
+  await app.register(cors, { origin: config.webOrigin, credentials: true });
+  await app.register(cookie);
+  await app.register(rateLimit, {
+    global: true, max: 600, timeWindow: '1 minute',
+    redis: config.isTest ? undefined : redis,
+    nameSpace: 'rl:ip:',
+    // Nos testes automáticos todas as requisições vêm do mesmo IP.
+    allowList: () => config.isTest,
+    errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, error: 'rate_limited', message: `Muitas requisições. Tente de novo em ${Math.ceil(ctx.ttl / 1000)} s.` }),
+  });
+
+  await app.register(swagger, {
+    openapi: {
+      info: { title: 'Plataforma — API', version: '0.1.0', description: 'API da plataforma de atendimento. Autenticação: Bearer.' },
+      components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
+    },
+  });
+  if (!config.isProd) await app.register(swaggerUi, { routePrefix: '/api/docs' });
+
+  app.setErrorHandler((err: FastifyError | AppError, req, reply) => {
+    if (err instanceof AppError) {
+      return reply.code(err.status).send({ error: err.code, message: err.message, details: err.details });
+    }
+    const fe = err as FastifyError;
+    if (fe.statusCode === 429) return reply.code(429).send(fe);
+    if (fe.validation || fe.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE' || fe.code === 'FST_ERR_CTP_EMPTY_JSON_BODY') {
+      return reply.code(400).send({ error: 'bad_request', message: 'Requisição inválida.' });
+    }
+    if (fe.statusCode === 413) return reply.code(413).send({ error: 'too_large', message: 'Conteúdo grande demais.' });
+    if ((err as { code?: string }).code === '23505') {
+      return reply.code(409).send({ error: 'conflict', message: 'Registro duplicado.' });
+    }
+    req.log.error({ err }, 'erro não tratado');
+    return reply.code(500).send({ error: 'internal', message: 'Erro interno. Tente novamente.' });
+  });
+
+  app.get('/api/health', async () => {
+    const db = await appPool.query('SELECT 1').then(() => 'ok').catch(() => 'down');
+    const cache = await redis.ping().then(() => 'ok').catch(() => 'down');
+    return { status: db === 'ok' && cache === 'ok' ? 'ok' : 'degraded', db, redis: cache, time: new Date().toISOString() };
+  });
+
+  await app.register(authRoutes);
+  await app.register(teamRoutes);
+  await app.register(tenantAdminRoutes);
+  await app.register(platformRoutes);
+
+  return app;
+}
