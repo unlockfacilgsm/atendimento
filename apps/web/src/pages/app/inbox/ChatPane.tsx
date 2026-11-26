@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import {
-  AlertCircle, ArrowLeft, Check, CheckCheck, CheckCircle2, ChevronDown, Clock3, Download, FileText, Flag, Lock, PanelRightClose,
+  AlertCircle, ArrowLeft, Bot as BotIcon, Check, CheckCheck, CheckCircle2, ChevronDown, Clock3, Download, FileText, Flag, Lock, PanelRightClose,
   PanelRightOpen, PauseCircle, Reply, RotateCw, Undo2, UserCheck, UserMinus, Users, X,
 } from 'lucide-react';
 import { api, errorMessage } from '../../../lib/api';
@@ -14,6 +14,7 @@ import { ContactAvatar, eventText, fmtSize, formatWa, timeOnly } from './util';
 import { Composer } from './Composer';
 import { SidePanel } from './SidePanel';
 import { TransferModal } from './StartConversation';
+import { BotModal } from './BotModal';
 
 const msgTime = (m: Message) => m.waTimestamp ?? m.createdAt;
 
@@ -31,6 +32,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
   const [side, setSide] = useState(() => { try { return localStorage.getItem('inbox-side') !== '0'; } catch { return true; } });
   const [busy, setBusy] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [botModal, setBotModal] = useState(false);
 
   const q = useInfiniteQuery({
     queryKey: key,
@@ -147,6 +149,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
                     <MenuItem icon={<Flag className="size-4" />} onClick={() => void action('', { priority: !c.priority }, 'patch')}>{c.priority ? 'Tirar prioridade' : 'Marcar como prioritária'}</MenuItem>
                     <MenuItem icon={<PauseCircle className="size-4" />} onClick={() => void action('', { onHold: !c.onHold }, 'patch')}>{c.onHold ? 'Tirar da espera' : 'Colocar em espera'}</MenuItem>
                     {(mine || can('team.manage')) && c.assignedUser && <MenuItem icon={<Lock className="size-4" />} onClick={() => void action('', { isPrivate: !c.isPrivate }, 'patch')}>{c.isPrivate ? 'Liberar para a equipe' : 'Privar conversa'}</MenuItem>}
+                    {c.handler !== 'bot' && (!c.assignedUser || mine || can('conversations.transfer')) && <MenuItem icon={<BotIcon className="size-4" />} onClick={() => { setMenu(false); setBotModal(true); }}>Devolver ao robô</MenuItem>}
                     {c.assignedUser && (mine || can('conversations.transfer')) && <MenuItem icon={<UserMinus className="size-4" />} onClick={() => void action('unassign', {}, 'post', 'Conversa liberada para a fila.')}>Tirar responsável</MenuItem>}
                   </div>
                 )}
@@ -189,6 +192,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
       {side && <SidePanel conversation={c} />}
       {drawer && <SidePanel conversation={c} overlay onClose={() => setDrawer(false)} />}
       {transferring && <TransferModal conversationId={c.id} currentDepartmentId={c.department?.id ?? null} onClose={() => setTransferring(false)} onDone={() => { setTransferring(false); onChanged(); void qc.invalidateQueries({ queryKey: ['conversation', c.id] }); void qc.invalidateQueries({ queryKey: ['conv-events', c.id] }); }} />}
+      {botModal && <BotModal conversationId={c.id} onClose={() => setBotModal(false)} onDone={() => { setBotModal(false); onChanged(); void qc.invalidateQueries({ queryKey: ['conversation', c.id] }); void qc.invalidateQueries({ queryKey: ['conv-events', c.id] }); }} />}
       <ConfirmDialog open={confirmClose} onClose={() => setConfirmClose(false)} loading={busy} title="Finalizar atendimento" confirmLabel="Finalizar"
         onConfirm={() => { setConfirmClose(false); void action('close', {}, 'post', 'Atendimento finalizado.'); }}
         message="A conversa vai para Finalizadas. Se o cliente escrever de novo, abre uma conversa nova. A mensagem de encerramento (se configurada) é enviada." />

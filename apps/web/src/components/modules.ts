@@ -26,7 +26,7 @@ export const MODULES: ModuleDef[] = [
   { path: '/crm', label: 'CRM', icon: KanbanSquare, phase: null, permission: 'crm.manage',
     summary: 'Pipelines de vendas em Kanban.',
     upcoming: ['Múltiplos pipelines e etapas', 'Arrastar oportunidades', 'Indicadores de conversão', 'Automações por mudança de etapa'] },
-  { path: '/chatbots', label: 'Chatbots', icon: Bot, phase: 6, permission: 'chatbots.manage',
+  { path: '/chatbots', label: 'Chatbots', icon: Bot, phase: null, permission: 'chatbots.manage',
     summary: 'Construtor visual de fluxos.',
     upcoming: ['Editor de blocos com arrastar e soltar', '25 tipos de bloco e condições', 'Versões, simulador e histórico de execução'] },
   { path: '/ia', label: 'Inteligência Artificial', icon: Sparkles, phase: 7, permission: 'ai.manage',

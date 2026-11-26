@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect } from 'vitest';
 import { Redis } from 'ioredis';
 import { redis } from '../src/lib/redis.js';
+import { systemPool } from '../src/db/pool.js';
 import { WaManager } from '../src/wa/manager.js';
 import { closeQueues } from '../src/wa/queue.js';
 import { closeSimSubscriber, type SimCommand } from '../src/wa/sim-driver.js';
@@ -12,6 +13,7 @@ export function useWaManager() {
   let outSub: Redis;
   beforeAll(async () => {
     await getApp();
+    await isolateWaTestFile();
     ctx.manager = new WaManager(`test-${Math.random().toString(36).slice(2, 7)}`, { log: () => {} });
     await ctx.manager.start();
     outSub = new Redis('redis://localhost:6381/1');
@@ -25,6 +27,11 @@ export function useWaManager() {
     await closeSimSubscriber();
   });
   return ctx;
+}
+
+/** Números de arquivos de teste anteriores param: cada arquivo começa com o worker vazio. */
+export async function isolateWaTestFile() {
+  await systemPool.query(`UPDATE wa_connections SET desired_state = 'stopped', worker_id = NULL, lease_until = NULL`);
 }
 
 export async function waitFor<T>(fn: () => Promise<T | null | undefined | false>, ms = 8000): Promise<T> {

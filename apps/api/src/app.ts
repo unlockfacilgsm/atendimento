@@ -20,6 +20,7 @@ import { quickReplyRoutes } from './routes/quick-replies.js';
 import { departmentRoutes } from './routes/departments.js';
 import { contactRoutes } from './routes/contacts.js';
 import { crmRoutes } from './routes/crm.js';
+import { chatbotRoutes } from './routes/chatbots.js';
 import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
@@ -89,6 +90,7 @@ export async function buildApp() {
   await app.register(departmentRoutes);
   await app.register(contactRoutes);
   await app.register(crmRoutes);
+  await app.register(chatbotRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });

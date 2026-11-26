@@ -50,6 +50,7 @@ const COUNTERS: Partial<Record<LimitKey, string>> = {
   // Mensagens enviadas pela plataforma no mês (as digitadas no celular não contam).
   messages_month: `SELECT count(*)::int AS n FROM messages WHERE tenant_id = $1 AND direction = 'out'
                      AND sender_type <> 'phone' AND created_at >= date_trunc('month', now())`,
+  chatbots: `SELECT count(*)::int AS n FROM chatbots WHERE tenant_id = $1`,
   storage_mb: `SELECT ceil(COALESCE(sum(size_bytes), 0) / 1048576.0)::int AS n FROM media_files WHERE tenant_id = $1`,
 };
 

@@ -95,18 +95,38 @@ export async function templateValues(db: Db, tenantId: string, convId: string, a
  * Mensagem automática ao cliente (transferência, fila, encerramento). Gravada como
  * "sistema" e enfileirada só depois do COMMIT (o worker precisa enxergar a linha).
  */
-export async function queueSystemMessage(db: Db, tenantId: string, conv: { id: string; connection_id: string | null }, text: string, after: AfterCommit): Promise<void> {
-  if (!text.trim() || !conv.connection_id) return;
+export async function queueSystemMessage(
+  db: Db, tenantId: string, conv: { id: string; connection_id: string | null }, text: string, after: AfterCommit,
+  opts: { senderType?: 'system' | 'bot'; mediaId?: string | null } = {},
+): Promise<void> {
+  if ((!text.trim() && !opts.mediaId) || !conv.connection_id) return;
+  let type = 'text';
+  let filename: string | null = null;
+  if (opts.mediaId) {
+    const f = (await db.query('SELECT mime, filename FROM media_files WHERE id = $1 AND tenant_id = $2', [opts.mediaId, tenantId])).rows[0];
+    if (!f) throw new Error('Arquivo do bloco não encontrado.');
+    type = f.mime.startsWith('image/') ? 'image' : f.mime.startsWith('video/') ? 'video' : f.mime.startsWith('audio/') ? 'audio' : 'document';
+    filename = f.filename;
+  }
   const m = (await db.query(
-    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, type, body, status)
-     VALUES ($1,$2,$3,'out','system','text',$4,'queued') RETURNING id`, [tenantId, conv.id, conv.connection_id, text],
+    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, type, body, media_id, status)
+     VALUES ($1,$2,$3,'out',$4,$5,$6,$7,'queued') RETURNING id`,
+    [tenantId, conv.id, conv.connection_id, opts.senderType ?? 'system', type, text.trim() || null, opts.mediaId ?? null],
   )).rows[0];
-  await db.query(`UPDATE conversations SET last_message_at = now(), last_message_preview = $2, last_message_direction = 'out' WHERE id = $1`, [conv.id, previewOf('text', text)]);
+  await db.query(`UPDATE conversations SET last_message_at = now(), last_message_preview = $2, last_message_direction = 'out' WHERE id = $1`, [conv.id, previewOf(type, text, filename)]);
   const connectionId = conv.connection_id;
   after.push(async () => {
     await enqueueSend(connectionId, tenantId, m.id);
   });
   after.push(() => publishMessageById(db, tenantId, m.id, conv.id));
+}
+
+/** Para o robô da conversa (um humano assumiu, transferiu ou finalizou). */
+export async function cancelBotSession(db: Db, conversationId: string, reason: string): Promise<void> {
+  await db.query(
+    `UPDATE bot_sessions SET status = 'cancelled', finished_at = now(), error = $2 WHERE conversation_id = $1 AND status IN ('running','waiting_input','waiting_timer')`,
+    [conversationId, reason],
+  );
 }
 
 // Publica usando uma consulta nova (depois do commit a transação já acabou: usa o pool do sistema).
@@ -160,7 +180,8 @@ export async function pickAgent(db: Db, tenantId: string, dept: Dept, exclude: s
   return rows[0].user_id;
 }
 
-async function assignTo(db: Db, tenantId: string, conv: any, userId: string, actorUserId: string | null, after: AfterCommit, reason: string): Promise<void> {
+export async function assignTo(db: Db, tenantId: string, conv: any, userId: string, actorUserId: string | null, after: AfterCommit, reason: string): Promise<void> {
+  await cancelBotSession(db, conv.id, reason === 'auto' || reason === 'transfer' ? 'transferido' : 'atendente assumiu');
   await db.query(
     `UPDATE conversations SET assigned_user_id = $2, assigned_at = now(), handler = 'human', waiting_since = NULL,
             transfer_pending = CASE WHEN $3 THEN true ELSE transfer_pending END
@@ -181,6 +202,7 @@ async function assignTo(db: Db, tenantId: string, conv: any, userId: string, act
 export async function routeToDepartment(db: Db, tenantId: string, conv: any, deptId: string, actorUserId: string | null, after: AfterCommit, opts: { transfer?: boolean } = {}): Promise<void> {
   const dept = (await db.query('SELECT * FROM departments WHERE id = $1 AND tenant_id = $2', [deptId, tenantId])).rows[0] as Dept | undefined;
   if (!dept || !dept.active) throw badRequest('Departamento inválido ou inativo.');
+  await cancelBotSession(db, conv.id, 'transferido para departamento');
   await db.query(
     `UPDATE conversations SET department_id = $2, assigned_user_id = NULL, assigned_at = NULL, handler = 'waiting',
             waiting_since = now(), waiting_notified_at = NULL, transfer_pending = $3, transferred_at = CASE WHEN $3 THEN now() ELSE transferred_at END
@@ -247,6 +269,7 @@ export async function autoCloseIdle(db: Db, after: AfterCommit): Promise<{ tenan
   )).rows;
   for (const r of rows) {
     if (r.message) await queueSystemMessage(db, r.tenant_id, r, renderTemplate(r.message, await templateValues(db, r.tenant_id, r.id, null)), after);
+    await cancelBotSession(db, r.id, 'finalizada por inatividade');
     await db.query(`UPDATE conversations SET status = 'closed', closed_at = now(), closed_by = NULL, handler = 'waiting', on_hold = false, transfer_pending = false WHERE id = $1`, [r.id]);
     await addEvent(db, r.tenant_id, r.id, 'closed', null, { reason: 'inactivity', hours: r.hours });
     after.push(() => publishConversation(r.tenant_id, r.id));
@@ -316,6 +339,7 @@ export async function closeConversation(db: Db, a: Actor, conv: any, after: Afte
   if (conv.assigned_user_id && conv.assigned_user_id !== a.userId && !a.permissions.has('conversations.transfer')) {
     throw forbidden('Só o responsável (ou quem pode transferir) finaliza esta conversa.');
   }
+  await cancelBotSession(db, conv.id, 'conversa finalizada');
   const { attendance } = await tenantAttendance(db, a.tenantId);
   if (sendClosingMessage && attendance.closingMessage) {
     await queueSystemMessage(db, a.tenantId, conv, renderTemplate(attendance.closingMessage, await templateValues(db, a.tenantId, conv.id, a.userId)), after);

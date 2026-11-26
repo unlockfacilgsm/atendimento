@@ -88,6 +88,11 @@ const EVENT_TEXT: Record<string, (e: { actor_name: string | null; target_name: s
   hold_off: e => `${e.actor_name ?? 'Alguém'} tirou da espera`,
   private_on: e => `${e.actor_name ?? 'Alguém'} privou a conversa`,
   private_off: e => `${e.actor_name ?? 'Alguém'} liberou a conversa para a equipe`,
+  bot_started: () => 'Robô iniciou o atendimento',
+  bot_finished: () => 'Robô terminou: aguardando atendente',
+  bot_error: e => `Robô parou por erro${e.data?.error ? `: ${e.data.error}` : ''}`,
+  bot_paused: () => 'Robô pausado (respondido pelo celular)',
+  bot_resumed: e => `${e.actor_name ?? 'Alguém'} devolveu ao robô`,
   note_added: e => `${e.actor_name ?? 'Alguém'} adicionou uma nota interna`,
 };
 export const eventText = (e: { type: string; actor_name: string | null; target_name: string | null; data: any }) => (EVENT_TEXT[e.type] ?? (() => e.type))(e);

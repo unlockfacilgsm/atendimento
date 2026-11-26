@@ -18,6 +18,8 @@ import { InboxPage } from './pages/app/inbox/InboxPage';
 import { QuickRepliesPage } from './pages/app/QuickReplies';
 import { ContactsPage } from './pages/app/crm/ContactsPage';
 import { CrmPage } from './pages/app/crm/CrmPage';
+import { ChatbotsPage } from './pages/app/bots/ChatbotsPage';
+import { ChatbotEditorPage } from './pages/app/bots/EditorPage';
 import { RealtimeProvider } from './lib/realtime';
 import { SettingsPage } from './pages/app/Settings';
 import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
@@ -58,6 +60,8 @@ function TenantRoutes() {
         {can('conversations.reply') && <Route path="respostas-rapidas" element={<QuickRepliesPage />} />}
         {can('contacts.manage') && <Route path="contatos" element={<ContactsPage />} />}
         {can('crm.manage') && <Route path="crm" element={<CrmPage />} />}
+        {can('chatbots.manage') && <Route path="chatbots" element={<ChatbotsPage />} />}
+        {can('chatbots.manage') && <Route path="chatbots/:id" element={<ChatbotEditorPage />} />}
         <Route path="configuracoes" element={<SettingsPage />} />
         {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />

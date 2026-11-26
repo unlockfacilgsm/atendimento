@@ -37,7 +37,7 @@ npm run worker -w @plataforma/api # sessões de WhatsApp (processo separado)
 ## Testes
 
 ```bash
-npm test   # 77 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 92 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
 Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,
@@ -46,4 +46,4 @@ permissões, limites de plano, suspensão, exclusão com retenção, cobrança a
 
 ## Decisões de arquitetura
 
-Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md) , [docs/03-fase3.md](docs/03-fase3.md) , [docs/04-fase4.md](docs/04-fase4.md) e [docs/05-fase5.md](docs/05-fase5.md).
+Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md) , [docs/03-fase3.md](docs/03-fase3.md) , [docs/04-fase4.md](docs/04-fase4.md) , [docs/05-fase5.md](docs/05-fase5.md) e [docs/06-fase6.md](docs/06-fase6.md).

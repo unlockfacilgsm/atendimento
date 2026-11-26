@@ -171,7 +171,7 @@ export function AppShell() {
   useEffect(() => setMobileOpen(false), [location.pathname]);
   const current = MODULES.find(m => (m.path === '/' ? location.pathname === '/' : location.pathname.startsWith(m.path)));
   // Telas de trabalho (atendimento) ocupam a área inteira, sem o contêiner centralizado.
-  const fullBleed = location.pathname.startsWith('/atendimento');
+  const fullBleed = location.pathname.startsWith('/atendimento') || /^\/chatbots\/[^/]+/.test(location.pathname);
 
   return (
     <div className="flex h-full">

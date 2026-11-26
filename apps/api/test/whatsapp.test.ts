@@ -7,6 +7,7 @@ import { WaManager } from '../src/wa/manager.js';
 import { closeQueues } from '../src/wa/queue.js';
 import { closeSimSubscriber, type SimCommand } from '../src/wa/sim-driver.js';
 import { auth, getApp, signup, type Company } from './helpers.js';
+import { isolateWaTestFile } from './wa-helpers.js';
 
 // Gerenciador de sessões real (o mesmo do worker), com o driver simulador.
 let manager: WaManager;
@@ -15,6 +16,7 @@ const outbox: { channel: string; data: any }[] = [];
 
 beforeAll(async () => {
   await getApp();
+  await isolateWaTestFile();
   manager = new WaManager('test-worker', { log: () => {} });
   await manager.start();
   outSub = new Redis('redis://localhost:6381/1');

@@ -1,5 +1,6 @@
 import { withSystem, type Db } from '../db/pool.js';
 import { autoCloseIdle, distributeWaiting, runAfterCommit, type AfterCommit } from './attendance.js';
+import { tickBotTimers } from './bot/runtime.js';
 
 // Tarefas periódicas do atendimento (rodam no worker, uma instância por vez via advisory lock):
 //  - distribuir conversas da fila quando alguém fica disponível/online;
@@ -16,9 +17,12 @@ async function locked(lockId: number, fn: (db: Db, after: AfterCommit) => Promis
 
 export const runDistribution = () => locked(727101, distributeWaiting);
 export const runAutoClose = () => locked(727102, autoCloseIdle);
+/** Robôs: pausas que terminaram e perguntas sem resposta dentro do prazo. */
+export const runBotTimers = () => locked(727103, tickBotTimers);
 
 export function startAttendanceJobs(log: (m: string) => void): () => void {
   const t1 = setInterval(() => void runDistribution().catch(err => log(`[fila] ${(err as Error).message}`)), 20_000);
   const t2 = setInterval(() => void runAutoClose().catch(err => log(`[auto-finalizar] ${(err as Error).message}`)), 5 * 60_000);
-  return () => { clearInterval(t1); clearInterval(t2); };
+  const t3 = setInterval(() => void runBotTimers().catch(err => log(`[robô] ${(err as Error).message}`)), 5_000);
+  return () => { clearInterval(t1); clearInterval(t2); clearInterval(t3); };
 }

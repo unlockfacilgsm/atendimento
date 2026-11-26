@@ -5,6 +5,7 @@ import { saveMedia } from '../services/media.js';
 import type { InboundMessage, ReceiptStatus } from './driver.js';
 import { CONVERSATION_SELECT, MESSAGE_SELECT, conversationDto, messageDto, previewOf } from './dto.js';
 import { convMeta, routeToDepartment, runAfterCommit, tenantAttendance, type AfterCommit } from '../services/attendance.js';
+import { botOnInbound, pauseBotForHuman } from '../services/bot/runtime.js';
 
 // Gravação do que chega do WhatsApp. Roda no worker com o papel de sistema,
 // então TODA consulta aqui filtra tenant_id explicitamente.
@@ -111,14 +112,31 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
                 waiting_since = CASE WHEN handler = 'waiting' THEN COALESCE(waiting_since, $2) ELSE waiting_since END
           WHERE id = $1`, [conv.id, m.timestamp],
       );
-      // Conversa nova: vai para o departamento padrão (se configurado) e é distribuída.
-      if (conv.created) {
+      // Primeiro o robô (fluxo em andamento ou chatbot com gatilho). Isolado em SAVEPOINT:
+      // se o robô falhar, a mensagem do cliente continua gravada e a conversa vai para as pessoas.
+      let botHandled = false;
+      const mark = after.length;
+      await db.query('SAVEPOINT bot');
+      try {
+        botHandled = await botOnInbound(db, tenantId, conv.id, m.text ?? (m.media ? '[mídia]' : ''), conv.created, after);
+        await db.query('RELEASE SAVEPOINT bot');
+      } catch (err) {
+        await db.query('ROLLBACK TO SAVEPOINT bot');
+        after.length = mark;   // descarta envios/eventos do que foi desfeito
+        log(`robô falhou: ${(err as Error).message}`);
+      }
+      // Conversa nova sem robô: vai para o departamento padrão (se configurado) e é distribuída.
+      if (conv.created && !botHandled) {
         const { attendance } = await tenantAttendance(db, tenantId);
         const convRow = (await db.query('SELECT * FROM conversations WHERE id = $1', [conv.id])).rows[0];
         if (attendance.defaultDepartmentId) {
           await routeToDepartment(db, tenantId, convRow, attendance.defaultDepartmentId, null, after).catch(err => log(`departamento padrão inválido: ${(err as Error).message}`));
         }
       }
+    }
+    if (m.fromMe && !m.automated && !m.late) {
+      // Alguém respondeu pelo celular: o robô para nesta conversa.
+      await pauseBotForHuman(db, tenantId, conv.id);
     }
     return { messageId: ins.rows[0].id as string, conversationId: conv.id, contactId, contactCreated: !contactBefore.rowCount };
   });

@@ -70,10 +70,11 @@ class Session {
         if (this.lastStatus !== 'qr') await this.event('qr');
       } else if (s.status === 'connected') {
         await redis.del(qrKey(id));
+        // Evento antes do status: quem vê "conectado" já encontra o registro no histórico.
+        await this.event('connected', { phone: s.phone });
         await systemPool.query(
           `UPDATE wa_connections SET status = 'connected', phone = COALESCE($2, phone), connected_at = now(), last_error = NULL WHERE id = $1`, [id, s.phone],
         );
-        await this.event('connected', { phone: s.phone });
       } else if (s.status === 'connecting') {
         await systemPool.query(`UPDATE wa_connections SET status = CASE WHEN status = 'connected' THEN 'connecting' ELSE status END WHERE id = $1 AND status <> 'qr'`, [id]);
       } else if (s.status === 'closed') {
