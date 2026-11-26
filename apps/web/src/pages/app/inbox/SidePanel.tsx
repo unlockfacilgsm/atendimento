@@ -8,8 +8,10 @@ import { useRealtimeEvent } from '../../../lib/realtime';
 import { Button, Input, Textarea, useToast } from '../../../components/ui';
 import type { Conversation, Note } from './types';
 import { ContactAvatar } from './util';
+import { CrmSection } from './CrmSection';
 
-export function SidePanel({ conversation: c }: { conversation: Conversation }) {
+/** Coluna fixa em telas largas; gaveta sobre o chat em telas menores (overlay). */
+export function SidePanel({ conversation: c, overlay, onClose }: { conversation: Conversation; overlay?: boolean; onClose?: () => void }) {
   const { can, me } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
@@ -41,7 +43,12 @@ export function SidePanel({ conversation: c }: { conversation: Conversation }) {
   });
 
   return (
-    <aside className="hidden w-80 shrink-0 flex-col overflow-y-auto border-l border-border bg-surface xl:flex">
+    <>
+    {overlay && <div className="fixed inset-0 z-30 bg-black/30 xl:hidden" onClick={onClose} />}
+    <aside className={overlay
+      ? "animate-in fixed inset-y-0 right-0 z-40 flex w-80 max-w-[90vw] flex-col overflow-y-auto border-l border-border bg-surface shadow-2xl xl:hidden"
+      : "hidden w-80 shrink-0 flex-col overflow-y-auto border-l border-border bg-surface xl:flex"}>
+      {overlay && <button onClick={onClose} className="self-end p-3 text-sm text-muted hover:text-text cursor-pointer">Fechar</button>}
       <div className="flex flex-col items-center border-b border-border px-5 py-5 text-center">
         <ContactAvatar contact={c.contact} size={64} />
         {editing ? (
@@ -88,6 +95,8 @@ export function SidePanel({ conversation: c }: { conversation: Conversation }) {
         </ul>
       </section>
 
+      <CrmSection contactId={c.contact.id} contactName={c.contact.name} />
+
       <section className="px-5 py-4">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Atendimentos anteriores</h3>
         {history.data?.conversations.filter(h => h.id !== c.id).length ? (
@@ -97,9 +106,9 @@ export function SidePanel({ conversation: c }: { conversation: Conversation }) {
             ))}
           </ul>
         ) : <p className="text-[13px] text-muted">Nenhum.</p>}
-        <p className="mt-4 text-[11px] text-muted">Etiquetas, campos personalizados, histórico de compras e oportunidades chegam com o CRM (Fase 5).</p>
       </section>
     </aside>
+    </>
   );
 }
 

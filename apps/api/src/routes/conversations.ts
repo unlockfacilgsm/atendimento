@@ -405,17 +405,6 @@ export async function conversationRoutes(app: FastifyInstance) {
     });
   });
 
-  // ---------------------------------------------------------------- contato (dados básicos; ficha completa na Fase 5)
-  app.patch('/api/contacts/:id', { preHandler: requireTenant('contacts.manage') }, async req => {
-    const { id } = parse(idParam, req.params);
-    const { name } = parse(z.object({ name: z.string().trim().max(120).nullable() }), req.body);
-    return tdb(req, async db => {
-      const r = await db.query('UPDATE contacts SET name = $2 WHERE id = $1 RETURNING id', [id, name || null]);
-      if (!r.rowCount) throw notFound('Contato não encontrado.');
-      return { ok: true };
-    });
-  });
-
   // Arquivo de mídia por link assinado (temporário, preso à empresa e ao arquivo).
   app.get('/api/media/:id', async (req, res) => {
     const { id } = parse(idParam, req.params);

@@ -16,6 +16,8 @@ import { DashboardPage } from './pages/app/Dashboard';
 import { TeamPage } from './pages/app/Team';
 import { InboxPage } from './pages/app/inbox/InboxPage';
 import { QuickRepliesPage } from './pages/app/QuickReplies';
+import { ContactsPage } from './pages/app/crm/ContactsPage';
+import { CrmPage } from './pages/app/crm/CrmPage';
 import { RealtimeProvider } from './lib/realtime';
 import { SettingsPage } from './pages/app/Settings';
 import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
@@ -54,6 +56,8 @@ function TenantRoutes() {
         {can('team.manage') && <Route path="equipe" element={<TeamPage />} />}
         {can('conversations.view') && <Route path="atendimento" element={<InboxPage />} />}
         {can('conversations.reply') && <Route path="respostas-rapidas" element={<QuickRepliesPage />} />}
+        {can('contacts.manage') && <Route path="contatos" element={<ContactsPage />} />}
+        {can('crm.manage') && <Route path="crm" element={<CrmPage />} />}
         <Route path="configuracoes" element={<SettingsPage />} />
         {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />

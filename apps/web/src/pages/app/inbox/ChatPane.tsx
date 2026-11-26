@@ -30,6 +30,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
   const [menu, setMenu] = useState(false);
   const [side, setSide] = useState(() => { try { return localStorage.getItem('inbox-side') !== '0'; } catch { return true; } });
   const [busy, setBusy] = useState(false);
+  const [drawer, setDrawer] = useState(false);
 
   const q = useInfiniteQuery({
     queryKey: key,
@@ -151,7 +152,10 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
                 )}
               </div>
             )}
-            <button onClick={() => { setSide(!side); try { localStorage.setItem('inbox-side', side ? '0' : '1'); } catch { /* */ } }} className="hidden rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-text xl:block cursor-pointer" aria-label="Painel do cliente">
+            <button onClick={() => {
+              if (window.innerWidth < 1280) { setDrawer(d => !d); return; }
+              setSide(!side); try { localStorage.setItem('inbox-side', side ? '0' : '1'); } catch { /* */ }
+            }} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-text cursor-pointer" aria-label="Painel do cliente" title="Dados do cliente">
               {side ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
             </button>
           </div>
@@ -183,6 +187,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
           ) : <Composer conversation={c} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} onSent={m => { stickToBottom.current = true; setReplyTo(null); upsert(m); onChanged(); }} />}
       </div>
       {side && <SidePanel conversation={c} />}
+      {drawer && <SidePanel conversation={c} overlay onClose={() => setDrawer(false)} />}
       {transferring && <TransferModal conversationId={c.id} currentDepartmentId={c.department?.id ?? null} onClose={() => setTransferring(false)} onDone={() => { setTransferring(false); onChanged(); void qc.invalidateQueries({ queryKey: ['conversation', c.id] }); void qc.invalidateQueries({ queryKey: ['conv-events', c.id] }); }} />}
       <ConfirmDialog open={confirmClose} onClose={() => setConfirmClose(false)} loading={busy} title="Finalizar atendimento" confirmLabel="Finalizar"
         onConfirm={() => { setConfirmClose(false); void action('close', {}, 'post', 'Atendimento finalizado.'); }}

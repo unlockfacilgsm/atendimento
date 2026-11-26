@@ -61,6 +61,22 @@ function createClient(kind: Kind) {
     hasToken: () => !!token,
     getToken: () => token,
     upload: <T>(url: string, form: FormData) => request<T>('POST', url, form),
+    /** Baixa um arquivo de rota autenticada (CSV, exportações) e entrega ao navegador. */
+    download: async (url: string, filename: string) => {
+      const go = () => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {}, credentials: 'same-origin' });
+      let res = await go();
+      if (res.status === 401 && (await refresh())) res = await go();
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new ApiError(res.status, data?.error ?? 'error', data?.message ?? 'Não foi possível baixar o arquivo.');
+      }
+      const blobUrl = URL.createObjectURL(await res.blob());
+      const a = Object.assign(document.createElement('a'), { href: blobUrl, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+    },
     refresh,
     onUnauthorized: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     get: <T>(url: string) => request<T>('GET', url),

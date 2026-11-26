@@ -18,6 +18,8 @@ import { whatsappRoutes } from './routes/whatsapp.js';
 import { conversationRoutes } from './routes/conversations.js';
 import { quickReplyRoutes } from './routes/quick-replies.js';
 import { departmentRoutes } from './routes/departments.js';
+import { contactRoutes } from './routes/contacts.js';
+import { crmRoutes } from './routes/crm.js';
 import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
@@ -85,6 +87,8 @@ export async function buildApp() {
   await app.register(conversationRoutes);
   await app.register(quickReplyRoutes);
   await app.register(departmentRoutes);
+  await app.register(contactRoutes);
+  await app.register(crmRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });
