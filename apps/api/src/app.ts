@@ -16,6 +16,8 @@ import { tenantAdminRoutes } from './routes/tenant-admin.js';
 import { platformRoutes } from './routes/platform.js';
 import { whatsappRoutes } from './routes/whatsapp.js';
 import { conversationRoutes } from './routes/conversations.js';
+import { quickReplyRoutes } from './routes/quick-replies.js';
+import { departmentRoutes } from './routes/departments.js';
 import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
@@ -81,6 +83,8 @@ export async function buildApp() {
   await app.register(platformRoutes);
   await app.register(whatsappRoutes);
   await app.register(conversationRoutes);
+  await app.register(quickReplyRoutes);
+  await app.register(departmentRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });

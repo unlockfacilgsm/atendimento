@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, LogOut, Pencil, Plus, ShieldCheck, Trash2, UserPlus, UsersRound } from 'lucide-react';
+import { Building, KeyRound, LogOut, Pencil, Plus, ShieldCheck, Trash2, UserPlus, UsersRound } from 'lucide-react';
+import { DepartmentsTab } from './Departments';
 import { PERMISSIONS, PERMISSION_GROUPS, type Permission } from '@plataforma/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -20,16 +21,16 @@ interface Role { id: string; key: string; name: string; description: string; per
 const useRoles = () => useQuery({ queryKey: ['roles'], queryFn: () => api.get<{ roles: Role[] }>('/api/team/roles') });
 
 export function TeamPage() {
-  const [tab, setTab] = useState<'members' | 'roles'>('members');
+  const [tab, setTab] = useState<'members' | 'departments' | 'roles'>('members');
   return (
     <div className="animate-in">
       <PageHeader title="Equipe" description="Quem acessa a plataforma e o que cada pessoa pode fazer." />
       <Tabs value={tab} onChange={setTab} items={[
         { value: 'members', label: 'Funcionários', icon: <UsersRound className="size-4" /> },
+        { value: 'departments', label: 'Departamentos', icon: <Building className="size-4" /> },
         { value: 'roles', label: 'Papéis e permissões', icon: <ShieldCheck className="size-4" /> },
       ]} />
-      {tab === 'members' ? <MembersTab /> : <RolesTab />}
-      <p className="mt-6 text-xs text-muted">Departamentos e regras de distribuição de conversas chegam na Fase 4, junto com o Atendimento.</p>
+      {tab === 'members' ? <MembersTab /> : tab === 'departments' ? <DepartmentsTab /> : <RolesTab />}
     </div>
   );
 }

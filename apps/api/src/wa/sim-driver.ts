@@ -101,6 +101,10 @@ export class SimDriver implements WaDriver {
 
   async profilePictureUrl(): Promise<string | null> { return null; }
 
+  async markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void> {
+    await redis.publish(`wa:sim-out:${this.ctx.connectionId}`, JSON.stringify({ to, read: waMessageIds }));
+  }
+
   async stop(): Promise<void> {
     this.open = false;
     drivers.delete(this.ctx.connectionId);

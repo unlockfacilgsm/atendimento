@@ -48,6 +48,28 @@ function NavItems({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
   );
 }
 
+function AvailabilityToggle() {
+  const { can } = useAuth();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ['my-availability'], queryFn: () => api.get<{ availability: 'available' | 'paused' }>('/api/me/availability'), enabled: can('conversations.reply') });
+  const [saving, setSaving] = useState(false);
+  if (!can('conversations.reply') || !q.data) return null;
+  const available = q.data.availability === 'available';
+  async function toggle() {
+    setSaving(true);
+    try {
+      await api.put('/api/me/availability', { availability: available ? 'paused' : 'available' });
+      await q.refetch();
+    } catch (e) { toast('error', errorMessage(e)); } finally { setSaving(false); }
+  }
+  return (
+    <button onClick={() => void toggle()} disabled={saving} title={available ? 'Recebendo conversas novas. Clique para pausar.' : 'Em pausa: não recebe conversas novas. Clique para voltar.'}
+      className={cx('flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition cursor-pointer', available ? 'border-border text-text' : 'border-warning text-warning')}>
+      <span className={cx('size-2 rounded-full', available ? 'bg-success' : 'bg-warning')} />{available ? 'Disponível' : 'Em pausa'}
+    </button>
+  );
+}
+
 function ThemeButton() {
   const [pref, setPref] = useState<ThemePref>(effectiveTheme());
   const next: Record<ThemePref, ThemePref> = { system: 'light', light: 'dark', dark: 'system' };
@@ -178,6 +200,7 @@ export function AppShell() {
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden cursor-pointer" aria-label="Abrir menu"><Menu className="size-5" /></button>
           <span className="truncate text-sm font-medium text-text lg:hidden">{current?.label}</span>
           <div className="ml-auto flex items-center gap-1.5">
+            <AvailabilityToggle />
             <TenantSwitcher />
             <ThemeButton />
             <UserMenu />

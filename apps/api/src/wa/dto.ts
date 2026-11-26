@@ -32,10 +32,13 @@ export function messageDto(r: any): MessageDto {
 
 export const CONVERSATION_SELECT = `
   SELECT c.*, ct.name AS contact_name, ct.push_name, ct.phone, ct.lid, ct.avatar_media_id, ct.wa_id,
-         w.name AS connection_name, w.status AS connection_status
+         w.name AS connection_name, w.status AS connection_status,
+         au.name AS assigned_name, d.name AS department_name, d.color AS department_color
     FROM conversations c
     JOIN contacts ct ON ct.id = c.contact_id
-    LEFT JOIN wa_connections w ON w.id = c.connection_id`;
+    LEFT JOIN wa_connections w ON w.id = c.connection_id
+    LEFT JOIN users au ON au.id = c.assigned_user_id
+    LEFT JOIN departments d ON d.id = c.department_id`;
 
 export function contactDisplayName(r: { contact_name?: string | null; push_name?: string | null; phone?: string | null; lid?: string | null }): string {
   return r.contact_name || r.push_name || (r.phone ? `+${r.phone}` : 'Contato sem número');
@@ -51,6 +54,12 @@ export function conversationDto(r: any) {
       avatarUrl: r.avatar_media_id ? mediaUrl(r.tenant_id, r.avatar_media_id) : null,
     },
     connection: r.connection_id ? { id: r.connection_id, name: r.connection_name, status: r.connection_status } : null,
+    handler: r.handler as "bot" | "waiting" | "human",
+    assignedUser: r.assigned_user_id ? { id: r.assigned_user_id, name: r.assigned_name } : null,
+    department: r.department_id ? { id: r.department_id, name: r.department_name, color: r.department_color } : null,
+    priority: !!r.priority, onHold: !!r.on_hold, isPrivate: !!r.is_private, transferPending: !!r.transfer_pending,
+    closedAt: r.closed_at ? new Date(r.closed_at).toISOString() : null,
+    waitingSince: r.waiting_since ? new Date(r.waiting_since).toISOString() : null,
     createdAt: new Date(r.created_at).toISOString(),
   };
 }

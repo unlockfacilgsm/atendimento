@@ -30,6 +30,15 @@ export async function enqueueSend(connectionId: string, tenantId: string, messag
   });
 }
 
+/** Confirmação de leitura para o cliente (sem novas tentativas: é só cortesia). */
+export async function enqueueRead(connectionId: string, tenantId: string, conversationId: string, waMessageIds: string[]): Promise<void> {
+  if (!waMessageIds.length) return;
+  await queueFor(connectionId).add('read', { tenantId, conversationId, waMessageIds }, {
+    jobId: `read-${conversationId}-${waMessageIds[waMessageIds.length - 1]}`,
+    attempts: 1, removeOnComplete: true, removeOnFail: true,
+  });
+}
+
 /** Reenvio manual: o job antigo (falhado) precisa sair, senão o BullMQ ignora o novo com o mesmo id. */
 export async function requeueSend(connectionId: string, tenantId: string, messageId: string): Promise<void> {
   const job = await queueFor(connectionId).getJob(messageId);

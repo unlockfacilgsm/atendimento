@@ -14,7 +14,8 @@ import { SignupPage } from './pages/auth/Signup';
 import { ForcedPasswordChange } from './pages/auth/ChangePassword';
 import { DashboardPage } from './pages/app/Dashboard';
 import { TeamPage } from './pages/app/Team';
-import { InboxPage } from './pages/app/Inbox';
+import { InboxPage } from './pages/app/inbox/InboxPage';
+import { QuickRepliesPage } from './pages/app/QuickReplies';
 import { RealtimeProvider } from './lib/realtime';
 import { SettingsPage } from './pages/app/Settings';
 import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
@@ -52,6 +53,7 @@ function TenantRoutes() {
         <Route index element={<DashboardPage />} />
         {can('team.manage') && <Route path="equipe" element={<TeamPage />} />}
         {can('conversations.view') && <Route path="atendimento" element={<InboxPage />} />}
+        {can('conversations.reply') && <Route path="respostas-rapidas" element={<QuickRepliesPage />} />}
         <Route path="configuracoes" element={<SettingsPage />} />
         {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />

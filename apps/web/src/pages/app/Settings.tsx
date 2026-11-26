@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, CreditCard, History, ImageUp, Smartphone, Trash2, UserRound } from 'lucide-react';
+import { Building2, CreditCard, Headset, History, ImageUp, Smartphone, Trash2, UserRound } from 'lucide-react';
 import { LIMIT_KEYS, FEATURE_KEYS, type FeatureKey, type LimitKey, type TenantSettings } from '@plataforma/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -10,14 +10,16 @@ import { applyPrimary } from '../../lib/theme';
 import { Badge, Button, Card, CardHeader, ErrorBlock, Field, Input, LoadingBlock, PageHeader, Select, Tabs, useToast } from '../../components/ui';
 import { PasswordForm } from '../auth/ChangePassword';
 import { WhatsAppSettings } from './WhatsAppSettings';
+import { AttendanceSettingsTab } from './AttendanceSettings';
 
-type Tab = 'geral' | 'whatsapp' | 'conta' | 'assinatura' | 'auditoria';
+type Tab = 'geral' | 'atendimento' | 'whatsapp' | 'conta' | 'assinatura' | 'auditoria';
 
 export function SettingsPage() {
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const items = ([
     can('settings.manage') && { value: 'geral', label: 'Empresa', icon: <Building2 className="size-4" /> },
+    can('settings.manage') && { value: 'atendimento', label: 'Atendimento', icon: <Headset className="size-4" /> },
     can('whatsapp.manage') && { value: 'whatsapp', label: 'WhatsApp', icon: <Smartphone className="size-4" /> },
     { value: 'conta', label: 'Minha conta', icon: <UserRound className="size-4" /> },
     can('billing.view') && { value: 'assinatura', label: 'Assinatura', icon: <CreditCard className="size-4" /> },
@@ -30,6 +32,7 @@ export function SettingsPage() {
       <PageHeader title="Configurações" />
       <Tabs value={tab} onChange={v => setParams({ aba: v }, { replace: true })} items={items} />
       {tab === 'geral' && <GeneralTab />}
+      {tab === 'atendimento' && <AttendanceSettingsTab />}
       {tab === 'whatsapp' && <WhatsAppSettings />}
       {tab === 'conta' && <AccountTab />}
       {tab === 'assinatura' && <BillingTab />}

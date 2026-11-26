@@ -4,6 +4,7 @@ import { publishTenant } from '../lib/realtime-bus.js';
 import { saveMedia } from '../services/media.js';
 import type { InboundMessage, ReceiptStatus } from './driver.js';
 import { CONVERSATION_SELECT, MESSAGE_SELECT, conversationDto, messageDto, previewOf } from './dto.js';
+import { convMeta, routeToDepartment, runAfterCommit, tenantAttendance, type AfterCommit } from '../services/attendance.js';
 
 // Gravação do que chega do WhatsApp. Roda no worker com o papel de sistema,
 // então TODA consulta aqui filtra tenant_id explicitamente.
@@ -58,12 +59,13 @@ export async function openConversation(db: Db, tenantId: string, connectionId: s
 export async function publishMessage(tenantId: string, messageId: string, conversationId: string): Promise<void> {
   const msg = (await systemPool.query(`${MESSAGE_SELECT} WHERE m.id = $1 AND m.tenant_id = $2`, [messageId, tenantId])).rows[0];
   const conv = (await systemPool.query(`${CONVERSATION_SELECT} WHERE c.id = $1 AND c.tenant_id = $2`, [conversationId, tenantId])).rows[0];
-  if (msg) await publishTenant(tenantId, 'message.created', messageDto(msg));
-  if (conv) await publishTenant(tenantId, 'conversation.updated', conversationDto(conv));
+  if (!conv) return;
+  if (msg) await publishTenant(tenantId, 'message.created', messageDto(msg), 'conversations', convMeta(conv));
+  await publishTenant(tenantId, 'conversation.updated', conversationDto(conv), 'conversations', convMeta(conv));
 }
 
 /** Mensagem recebida (ou digitada no celular). Idempotente pelo id do WhatsApp. */
-export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: string) => void): Promise<string | null> {
+export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: string) => void): Promise<{ messageId: string; conversationId: string; contactId: string; contactCreated: boolean } | null> {
   const { tenantId, connectionId } = ref;
   if (!m.phone && !m.lid) return null;
   const dup = await systemPool.query('SELECT 1 FROM messages WHERE connection_id = $1 AND wa_message_id = $2', [connectionId, m.waMessageId]);
@@ -76,7 +78,9 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
     if (mediaBuf && mediaBuf.length > config.maxMediaBytes) mediaBuf = null;
   }
 
+  const after: AfterCommit = [];
   const result = await withSystem(async db => {
+    const contactBefore = await db.query('SELECT 1 FROM contacts WHERE tenant_id = $1 AND (phone = $2 OR lid = $3)', [tenantId, m.phone, m.lid]);
     const contactId = await upsertContact(db, tenantId, m.phone, m.lid, m.pushName);
     const conv = await openConversation(db, tenantId, connectionId, contactId);
     const mediaId = mediaBuf && m.media ? await saveMedia(db, tenantId, mediaBuf, m.media.mime, m.media.filename) : null;
@@ -101,11 +105,27 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
         WHERE id = $1`, [conv.id, m.timestamp, previewOf(m.type, body, m.media?.filename), m.fromMe ? 'out' : 'in'],
     );
     await db.query('UPDATE contacts SET last_interaction_at = $2 WHERE id = $1', [contactId, m.timestamp]);
-    return { messageId: ins.rows[0].id as string, conversationId: conv.id };
+    if (!m.fromMe) {
+      await db.query(
+        `UPDATE conversations SET last_inbound_at = $2,
+                waiting_since = CASE WHEN handler = 'waiting' THEN COALESCE(waiting_since, $2) ELSE waiting_since END
+          WHERE id = $1`, [conv.id, m.timestamp],
+      );
+      // Conversa nova: vai para o departamento padrão (se configurado) e é distribuída.
+      if (conv.created) {
+        const { attendance } = await tenantAttendance(db, tenantId);
+        const convRow = (await db.query('SELECT * FROM conversations WHERE id = $1', [conv.id])).rows[0];
+        if (attendance.defaultDepartmentId) {
+          await routeToDepartment(db, tenantId, convRow, attendance.defaultDepartmentId, null, after).catch(err => log(`departamento padrão inválido: ${(err as Error).message}`));
+        }
+      }
+    }
+    return { messageId: ins.rows[0].id as string, conversationId: conv.id, contactId, contactCreated: !contactBefore.rowCount };
   });
   if (!result) return null;
   await publishMessage(tenantId, result.messageId, result.conversationId);
-  return result.messageId;
+  await runAfterCommit(after);
+  return result;
 }
 
 // Ordem dos status: nunca "volta" (ex.: "entregue" não vira "enviada" se chegar atrasado).

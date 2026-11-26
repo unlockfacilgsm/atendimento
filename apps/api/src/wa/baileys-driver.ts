@@ -227,6 +227,12 @@ export class BaileysDriver implements WaDriver {
     try { return (await this.sock.profilePictureUrl(jidFor(to), 'preview', 8000)) ?? null; } catch { return null; }
   }
 
+  async markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void> {
+    if (!this.sock || !this.open || !waMessageIds.length) return;
+    const remoteJid = jidFor(to);
+    await this.sock.readMessages(waMessageIds.map(id => ({ remoteJid, id, fromMe: false })));
+  }
+
   async stop(): Promise<void> {
     this.stopped = true;
     this.generation++;

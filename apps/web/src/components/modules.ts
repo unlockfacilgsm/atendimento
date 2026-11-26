@@ -38,7 +38,7 @@ export const MODULES: ModuleDef[] = [
   { path: '/agendamentos', label: 'Mensagens agendadas', icon: CalendarClock, phase: 8, permission: 'conversations.reply',
     summary: 'Envios programados e calendário.',
     upcoming: ['Agendar para um contato ou grupo', 'Calendário visual', 'Funciona com o painel fechado'] },
-  { path: '/respostas-rapidas', label: 'Respostas rápidas', icon: Zap, phase: 4, permission: 'conversations.reply',
+  { path: '/respostas-rapidas', label: 'Respostas rápidas', icon: Zap, phase: null, permission: 'conversations.reply',
     summary: 'Mensagens padronizadas com atalhos.',
     upcoming: ['Atalhos como /pagamento', 'Variáveis {{nome}}, {{atendente}}…', 'Pessoais, da equipe ou por departamento'] },
   { path: '/equipe', label: 'Equipe', icon: UsersRound, phase: null, permission: 'team.manage', summary: 'Funcionários, papéis e permissões.' },

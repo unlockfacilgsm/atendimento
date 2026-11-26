@@ -44,3 +44,30 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettings = {
   dateFormat: 'dd/MM/yyyy',
   timeFormat: '24h',
 };
+
+// Configurações de atendimento (guardadas em tenants.settings.attendance).
+export const attendanceSettingsSchema = z.object({
+  defaultDepartmentId: z.string().uuid().nullable(),
+  /** Prefixa as mensagens do atendente com o nome dele em negrito. */
+  signature: z.boolean(),
+  assignMessage: z.string().max(1000),
+  transferMessage: z.string().max(1000),
+  closingMessage: z.string().max(1000),
+  /** Finaliza sozinha conversas sem mensagem há N horas (null = nunca). */
+  autoCloseHours: z.number().int().min(1).max(720).nullable(),
+  autoCloseMessage: z.string().max(1000),
+  /** Avisa o cliente que a mensagem foi lida quando o atendente abre a conversa. */
+  sendReadReceipts: z.boolean(),
+});
+export type AttendanceSettings = z.infer<typeof attendanceSettingsSchema>;
+
+export const DEFAULT_ATTENDANCE: AttendanceSettings = {
+  defaultDepartmentId: null,
+  signature: true,
+  assignMessage: '',
+  transferMessage: 'Você foi transferido para {{departamento}}. Já vamos te atender.',
+  closingMessage: '',
+  autoCloseHours: null,
+  autoCloseMessage: '',
+  sendReadReceipts: true,
+};

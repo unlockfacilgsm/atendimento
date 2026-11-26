@@ -63,6 +63,8 @@ export interface WaDriver {
   newMessageId(): string;
   send(to: { phone: string | null; lid: string | null }, content: OutboundContent, waMessageId: string): Promise<void>;
   profilePictureUrl(to: { phone: string | null; lid: string | null }): Promise<string | null>;
+  /** Avisa o cliente que as mensagens foram lidas (tiques azuis do lado dele). */
+  markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void>;
 }
 
 export interface DriverContext {

@@ -173,8 +173,10 @@ describe('WhatsApp: mensagens', () => {
     expect(r.json().status).toBe('queued');
     const msgId = r.json().id;
     await waitFor(async () => (await messages(c, conv.id)).find(m => m.id === msgId)?.status === 'read');
-    const sent = outbox.find(o => o.channel === `wa:sim-out:${id}` && o.data.text === 'Bom dia! Como posso ajudar?');
+    const sent = outbox.find(o => o.channel === `wa:sim-out:${id}` && o.data.text?.endsWith('Bom dia! Como posso ajudar?'));
     expect(sent?.data.to.phone).toBe('5541955554444');
+    // Assinatura do atendente (ligada por padrão): o cliente vê o nome antes do texto.
+    expect(sent?.data.text).toBe('*Dono:*\nBom dia! Como posso ajudar?');
     // Eco da própria mensagem (fromMe com o mesmo id): ignorado.
     await sim(id, { type: 'inbound', phone: '5541955554444', fromMe: true, text: 'Bom dia! Como posso ajudar?', waMessageId: sent!.data.waMessageId });
     await new Promise(r2 => setTimeout(r2, 400));
@@ -200,7 +202,7 @@ describe('WhatsApp: mensagens', () => {
     const app = await getApp();
     const r = await app.inject({ method: 'POST', url: `/api/conversations/${conv.id}/messages`, headers: auth(c.token), payload: { text: '3 dias úteis', quotedMessageId: original.id } });
     expect(r.json().quoted.preview).toBe('Qual o prazo?');
-    const out = await waitFor(async () => outbox.find(o => o.data.text === '3 dias úteis'));
+    const out = await waitFor(async () => outbox.find(o => o.data.text?.endsWith('3 dias úteis')));
     expect(out.data.quoted).toBe('Q1');
   });
 
@@ -229,7 +231,7 @@ describe('WhatsApp: mensagens', () => {
     expect(bad.statusCode).toBe(400);
     const r = await app.inject({ method: 'POST', url: '/api/conversations/start', headers: auth(c.token), payload: { connectionId: id, phone: '(81) 91111-0000', text: 'Olá, tudo bem?' } });
     expect(r.statusCode).toBe(201);
-    await waitFor(async () => outbox.find(o => o.data.text === 'Olá, tudo bem?' && o.data.to.phone === '5581911110000'));
+    await waitFor(async () => outbox.find(o => o.data.text?.endsWith('Olá, tudo bem?') && o.data.to.phone === '5581911110000'));
   });
 });
 

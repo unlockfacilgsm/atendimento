@@ -29,7 +29,7 @@ export async function tenantAdminRoutes(app: FastifyInstance) {
     try { new Intl.DateTimeFormat('pt-BR', { timeZone: body.settings.timezone }); } catch { throw badRequest('Fuso horário inválido.'); }
     const info = clientInfo(req);
     return tdb(req, async (db, auth) => {
-      await db.query('UPDATE tenants SET name = $2, settings = $3 WHERE id = $1', [auth.tenantId, body.name, JSON.stringify(body.settings)]);
+      await db.query('UPDATE tenants SET name = $2, settings = settings || $3::jsonb WHERE id = $1', [auth.tenantId, body.name, JSON.stringify(body.settings)]);
       await audit(db, { tenantId: auth.tenantId, actorUserId: auth.userId, actorKind: 'user', action: 'settings.updated', targetType: 'tenant', targetId: auth.tenantId, ...info, metadata: body });
       return { ok: true };
     });

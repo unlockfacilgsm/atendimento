@@ -2,7 +2,7 @@ import { Worker as BullWorker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import QRCode from 'qrcode';
 import { config } from '../config.js';
-import { systemPool } from '../db/pool.js';
+import { systemPool, withSystem } from '../db/pool.js';
 import { redis } from '../lib/redis.js';
 import { storage } from '../lib/storage.js';
 import { publishTenant } from '../lib/realtime-bus.js';
@@ -12,7 +12,7 @@ import { SimDriver } from './sim-driver.js';
 import type { DriverContext, DriverStatus, WaDriver } from './driver.js';
 import { applyReceipt, ingestInbound, publishMessage } from './ingest.js';
 import { SEND_ATTEMPTS, bullConnection, sendQueueName } from './queue.js';
-import { kindForMime } from '../services/media.js';
+import { kindForMime, saveMedia } from '../services/media.js';
 
 const LEASE_SEC = 45;
 const TICK_MS = 10_000;
@@ -33,13 +33,16 @@ class Session {
       connectionId, tenantId, log: m => log(`[${connectionId.slice(0, 8)}] ${m}`),
       handlers: {
         onStatus: s => { void this.onStatus(s); },
-        onMessage: m => ingestInbound(ref, m, msg => log(msg)).then(() => undefined),
+        onMessage: async m => {
+          const r = await ingestInbound(ref, m, msg => log(msg));
+          if (r?.contactCreated) void this.fetchAvatar(r.contactId);
+        },
         onReceipt: (id, st) => applyReceipt(ref, id, st),
       },
     });
     // Envio: um por vez por número, na ordem.
-    this.sender = new BullWorker(sendQueueName(connectionId), job => this.processSend(job), { connection: bullConnection(), concurrency: 1, autorun: false });
-    this.sender.on('failed', (job, err) => { if (job && job.attemptsMade >= SEND_ATTEMPTS) void this.markFailed(job.data.messageId, err.message); });
+    this.sender = new BullWorker(sendQueueName(connectionId), job => (job.name === 'read' ? this.processRead(job) : this.processSend(job)), { connection: bullConnection(), concurrency: 1, autorun: false });
+    this.sender.on('failed', (job, err) => { if (job?.name === 'send' && job.attemptsMade >= SEND_ATTEMPTS) void this.markFailed(job.data.messageId, err.message); });
   }
 
   async start() {
@@ -123,11 +126,42 @@ class Session {
       media = { kind, buffer, mime: m.media_mime, filename: m.media_filename ?? undefined } as const;
     }
     await this.driver.send({ phone: m.phone, lid: m.lid }, {
-      text: m.body ?? undefined, media,
+      text: (m.metadata?.sent_text as string | undefined) ?? m.body ?? undefined, media,
       quoted: m.q_wa_id ? { waMessageId: m.q_wa_id, fromMe: m.q_direction === 'out', text: m.q_body ?? '' } : undefined,
     }, waId);
     const r = await systemPool.query(`UPDATE messages SET status = 'sent', error = NULL WHERE id = $1 AND status IN ('queued','sending') RETURNING conversation_id`, [messageId]);
     if (r.rowCount) await publishTenant(this.tenantId, 'message.status', { id: messageId, conversationId: r.rows[0].conversation_id, status: 'sent', error: null });
+  }
+
+  /** Confirmação de leitura para o cliente (melhor esforço: não tenta de novo). */
+  private async processRead(job: Job<{ tenantId: string; conversationId: string; waMessageIds: string[] }>) {
+    if (!this.driver.isOpen()) return;
+    const c = (await systemPool.query(
+      `SELECT ct.phone, ct.lid FROM conversations c JOIN contacts ct ON ct.id = c.contact_id WHERE c.id = $1 AND c.tenant_id = $2`,
+      [job.data.conversationId, this.tenantId],
+    )).rows[0];
+    if (c) await this.driver.markRead({ phone: c.phone, lid: c.lid }, job.data.waMessageIds).catch(() => {});
+  }
+
+  /** Foto de perfil do contato novo (se a pessoa permitir), guardada no armazenamento da empresa. */
+  private async fetchAvatar(contactId: string) {
+    try {
+      const c = (await systemPool.query('SELECT phone, lid FROM contacts WHERE id = $1 AND tenant_id = $2', [contactId, this.tenantId])).rows[0];
+      if (!c) return;
+      const url = await this.driver.profilePictureUrl({ phone: c.phone, lid: c.lid });
+      let mediaId: string | null = null;
+      if (url && url.startsWith('https://')) {
+        const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+        const type = res.headers.get('content-type') ?? 'image/jpeg';
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (res.ok && type.startsWith('image/') && buf.length < 2 * 1024 * 1024) {
+          mediaId = await withSystem(db => saveMedia(db, this.tenantId, buf, type, 'avatar'));
+        }
+      }
+      await systemPool.query('UPDATE contacts SET avatar_media_id = COALESCE($2, avatar_media_id), avatar_checked_at = now() WHERE id = $1', [contactId, mediaId]);
+    } catch (err) {
+      this.log(`foto de perfil: ${(err as Error).message}`);
+    }
   }
 
   private async markFailed(messageId: string, error: string) {
