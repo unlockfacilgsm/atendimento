@@ -148,6 +148,8 @@ export function AppShell() {
   const location = useLocation();
   useEffect(() => setMobileOpen(false), [location.pathname]);
   const current = MODULES.find(m => (m.path === '/' ? location.pathname === '/' : location.pathname.startsWith(m.path)));
+  // Telas de trabalho (atendimento) ocupam a área inteira, sem o contêiner centralizado.
+  const fullBleed = location.pathname.startsWith('/atendimento');
 
   return (
     <div className="flex h-full">
@@ -182,9 +184,13 @@ export function AppShell() {
           </div>
         </header>
         <PlanBanner />
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8"><Outlet /></div>
-        </main>
+        {fullBleed ? (
+          <main className="min-h-0 flex-1 overflow-hidden"><Outlet /></main>
+        ) : (
+          <main className="flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8"><Outlet /></div>
+          </main>
+        )}
       </div>
     </div>
   );

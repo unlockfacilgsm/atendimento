@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
+import multipart from '@fastify/multipart';
 import { config } from './config.js';
 import { redis } from './lib/redis.js';
 import { AppError } from './lib/errors.js';
@@ -13,6 +14,9 @@ import { authRoutes } from './routes/auth.js';
 import { teamRoutes } from './routes/team.js';
 import { tenantAdminRoutes } from './routes/tenant-admin.js';
 import { platformRoutes } from './routes/platform.js';
+import { whatsappRoutes } from './routes/whatsapp.js';
+import { conversationRoutes } from './routes/conversations.js';
+import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
   const app = Fastify({
@@ -30,6 +34,7 @@ export async function buildApp() {
   await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } });
   await app.register(cors, { origin: config.webOrigin, credentials: true });
   await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: config.maxMediaBytes, files: 1 } });
   await app.register(rateLimit, {
     global: true, max: 600, timeWindow: '1 minute',
     redis: config.isTest ? undefined : redis,
@@ -74,6 +79,11 @@ export async function buildApp() {
   await app.register(teamRoutes);
   await app.register(tenantAdminRoutes);
   await app.register(platformRoutes);
+  await app.register(whatsappRoutes);
+  await app.register(conversationRoutes);
+
+  const realtime = attachRealtime(app);
+  app.addHook('onClose', async () => { await realtime.close(); });
 
   return app;
 }

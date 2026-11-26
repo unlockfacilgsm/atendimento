@@ -44,11 +44,25 @@ export async function effectivePlan(db: Db, tenantId: string): Promise<Effective
 }
 
 // Consumo atual por limite. Cada fase acrescenta os contadores do seu módulo.
+const COUNTERS: Partial<Record<LimitKey, string>> = {
+  users: `SELECT count(*)::int AS n FROM memberships WHERE tenant_id = $1 AND status = 'active'`,
+  whatsapp_numbers: `SELECT count(*)::int AS n FROM wa_connections WHERE tenant_id = $1`,
+  // Mensagens enviadas pela plataforma no mês (as digitadas no celular não contam).
+  messages_month: `SELECT count(*)::int AS n FROM messages WHERE tenant_id = $1 AND direction = 'out'
+                     AND sender_type <> 'phone' AND created_at >= date_trunc('month', now())`,
+  storage_mb: `SELECT ceil(COALESCE(sum(size_bytes), 0) / 1048576.0)::int AS n FROM media_files WHERE tenant_id = $1`,
+};
+
+export async function usageOf(db: Db, tenantId: string, key: LimitKey): Promise<number | undefined> {
+  const sql = COUNTERS[key];
+  if (!sql) return undefined;
+  return (await db.query(sql, [tenantId])).rows[0].n;
+}
+
 export async function usage(db: Db, tenantId: string): Promise<Partial<Record<LimitKey, number>>> {
-  const users = (await db.query(
-    `SELECT count(*)::int AS n FROM memberships WHERE tenant_id = $1 AND status = 'active'`, [tenantId],
-  )).rows[0].n;
-  return { users };
+  const out: Partial<Record<LimitKey, number>> = {};
+  for (const key of Object.keys(COUNTERS) as LimitKey[]) out[key] = await usageOf(db, tenantId, key);
+  return out;
 }
 
 export async function assertLimit(db: Db, tenantId: string, key: LimitKey, adding = 1): Promise<void> {
@@ -56,7 +70,7 @@ export async function assertLimit(db: Db, tenantId: string, key: LimitKey, addin
   if (!plan) throw forbidden('Empresa sem assinatura.');
   const max = plan.limits[key];
   if (max === null || max === undefined) return;   // ilimitado
-  const current = (await usage(db, tenantId))[key] ?? 0;
+  const current = (await usageOf(db, tenantId, key)) ?? 0;
   if (current + adding > max) {
     throw limitReached(`Limite do plano atingido: ${LIMIT_KEYS[key]} (${max}). Faça upgrade do plano para continuar.`);
   }

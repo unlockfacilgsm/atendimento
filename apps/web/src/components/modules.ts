@@ -17,7 +17,7 @@ export interface ModuleDef {
 
 export const MODULES: ModuleDef[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, phase: null, summary: 'Visão geral da empresa.' },
-  { path: '/atendimento', label: 'Atendimento', icon: MessagesSquare, phase: 4, permission: 'conversations.view',
+  { path: '/atendimento', label: 'Atendimento', icon: MessagesSquare, phase: null, permission: 'conversations.view',
     summary: 'Central compartilhada de conversas do WhatsApp.',
     upcoming: ['Caixa de entrada em 3 colunas com filtros', 'Robô × humano por conversa', 'Transferências, notas internas e prioridade', 'Mídias, respostas citadas e status de leitura'] },
   { path: '/contatos', label: 'Contatos', icon: Contact, phase: 5, permission: 'contacts.manage',

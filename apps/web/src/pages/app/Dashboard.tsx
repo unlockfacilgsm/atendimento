@@ -15,6 +15,10 @@ export function DashboardPage() {
     queryKey: ['team-members'], enabled: can('team.manage'),
     queryFn: () => api.get<{ members: { status: string }[] }>('/api/team/members'),
   });
+  const wa = useQuery({
+    queryKey: ['wa-status'], enabled: can('conversations.view'),
+    queryFn: () => api.get<{ connections: { status: string }[] }>('/api/whatsapp/status'),
+  });
   if (!me) return null;
   const activeMembers = members.data?.members.filter(m => m.status === 'active').length;
   const s = me.tenant.settings;
@@ -24,7 +28,7 @@ export function DashboardPage() {
   const steps: Step[] = [
     { done: customized, title: 'Personalize a empresa', description: 'Logotipo, cor e fuso horário.', to: '/configuracoes', icon: Palette },
     { done: activeMembers === undefined ? null : activeMembers > 1, title: 'Adicione sua equipe', description: 'Funcionários com papéis e permissões.', to: '/equipe', icon: UsersRound },
-    { done: null, title: 'Conecte o WhatsApp', description: 'Número próprio da empresa, por QR Code.', icon: Smartphone, phase: 3 },
+    { done: wa.data ? wa.data.connections.some(c => c.status === 'connected') : null, title: 'Conecte o WhatsApp', description: 'Número próprio da empresa, por QR Code.', to: '/configuracoes?aba=whatsapp', icon: Smartphone },
     { done: null, title: 'Crie departamentos e o primeiro robô', description: 'Distribuição automática e fluxo de boas-vindas.', icon: Workflow, phase: 4 },
   ];
 
@@ -50,7 +54,7 @@ export function DashboardPage() {
         <Card className="p-5">
           <div className="flex items-center justify-between"><span className="text-[13px] text-muted">Atendimentos</span><Clock3 className="size-4 text-muted" /></div>
           <p className="mt-2 text-lg font-semibold text-muted">Em breve</p>
-          <p className="mt-2 text-xs text-muted">Os indicadores de conversas aparecem quando o WhatsApp for conectado (Fase 3).</p>
+          <p className="mt-2 text-xs text-muted">Os indicadores de atendimento chegam com os Relatórios (Fase 9).</p>
         </Card>
       </div>
 

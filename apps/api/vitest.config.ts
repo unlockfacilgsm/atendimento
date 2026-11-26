@@ -20,6 +20,7 @@ export default defineConfig({
       JWT_SECRET: 'segredo-de-teste-com-pelo-menos-32-caracteres!!',
       ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       STORAGE_DIR: '.data/test-storage',
+      WA_DRIVER: 'simulator',
     },
   },
 });

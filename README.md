@@ -6,7 +6,7 @@ Produto independente: não compartilha servidor, banco nem login com nenhum outr
 ## Estrutura
 
 ```
-apps/api         API (Node + TypeScript + Fastify), migrations SQL, testes de integração
+apps/api         API (Node + TypeScript + Fastify), worker de WhatsApp (src/worker.ts), migrations SQL, testes
 apps/web         Painel (React + TypeScript + Vite + Tailwind)
 packages/shared  Permissões, limites de plano e validações usados pelos dois lados
 infra/           docker-compose (Postgres 16 + pgvector, Redis 7)
@@ -26,7 +26,10 @@ npm run seed                      # aplica migrations e cria os planos iniciais
 npm run create-platform-admin -w @plataforma/api -- admin@exemplo.com "Seu Nome" "SenhaForte123"
 npm run dev:api                   # http://localhost:3200  (Swagger em /api/docs)
 npm run dev:web                   # http://localhost:5190
+npm run worker -w @plataforma/api # sessões de WhatsApp (processo separado)
 ```
+
+`WA_DRIVER=simulator` no `.env` para desenvolver sem número real; `WA_DRIVER=baileys` para o WhatsApp de verdade.
 
 - Painel das empresas: `http://localhost:5190` (cadastro em `/cadastro`)
 - Painel do SaaS: `http://localhost:5190/saas`
@@ -34,7 +37,7 @@ npm run dev:web                   # http://localhost:5190
 ## Testes
 
 ```bash
-npm test   # 37 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 54 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
 Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,
@@ -43,4 +46,4 @@ permissões, limites de plano, suspensão, exclusão com retenção, cobrança a
 
 ## Decisões de arquitetura
 
-Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md).
+Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md) e [docs/03-fase3.md](docs/03-fase3.md).

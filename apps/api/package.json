@@ -12,23 +12,32 @@
     "migrate": "tsx --env-file=.env src/db/migrate.ts",
     "seed": "tsx --env-file=.env src/scripts/seed.ts",
     "create-platform-admin": "tsx --env-file=.env src/scripts/create-platform-admin.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker": "tsx watch --env-file=.env src/worker.ts",
+    "start:worker": "node --env-file=.env dist/worker.js",
+    "check-baileys": "tsx --env-file=.env src/scripts/check-baileys.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.1.0",
     "@fastify/helmet": "^13.0.2",
+    "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/swagger": "^9.5.2",
     "@fastify/swagger-ui": "^5.2.3",
+    "@hapi/boom": "^10.0.1",
     "@node-rs/argon2": "^2.0.2",
     "@plataforma/shared": "0.1.0",
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "bullmq": "^6.7.10",
     "fastify": "^5.6.1",
     "ioredis": "^5.8.2",
     "jose": "^6.1.0",
     "otplib": "^12.0.1",
     "pg": "^8.16.3",
+    "pino": "^10.4.0",
     "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -37,6 +46,7 @@
     "@types/qrcode": "^1.5.5",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "socket.io-client": "^4.8.4"
   }
 }

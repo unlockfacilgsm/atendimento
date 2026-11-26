@@ -34,13 +34,14 @@ function createClient(kind: Kind) {
 
   async function request<T>(method: string, url: string, body?: unknown, retry = true): Promise<T> {
     const headers: Record<string, string> = { 'X-Requested-With': 'plataforma' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30_000);
+    const timer = setTimeout(() => ctrl.abort(), isForm ? 120_000 : 30_000);
     let res: Response;
     try {
-      res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin', signal: ctrl.signal });
+      res = await fetch(url, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body), credentials: 'same-origin', signal: ctrl.signal });
     } catch {
       throw new ApiError(0, 'network', 'Sem conexão com o servidor. Verifique sua internet.');
     } finally {
@@ -58,6 +59,8 @@ function createClient(kind: Kind) {
   return {
     setToken: (t: string | null) => { token = t; },
     hasToken: () => !!token,
+    getToken: () => token,
+    upload: <T>(url: string, form: FormData) => request<T>('POST', url, form),
     refresh,
     onUnauthorized: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     get: <T>(url: string) => request<T>('GET', url),
