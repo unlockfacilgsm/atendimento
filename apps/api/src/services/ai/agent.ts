@@ -156,9 +156,9 @@ export async function aiAllowed(db: Db, tenantId: string): Promise<{ ok: boolean
   return { ok: true };
 }
 
-export function agentOnDuty(agent: AgentRow, timezone: string, now = new Date()): boolean {
+export function agentOnDuty(agent: AgentRow, timezone: string, now = new Date(), holidays: string[] = []): boolean {
   if (agent.hours_mode === 'always' || !agent.business_hours) return true;
-  const open = isOpenAt(agent.business_hours, timezone, now);
+  const open = isOpenAt(agent.business_hours, timezone, now, holidays);
   return agent.hours_mode === 'inside' ? open : !open;
 }
 
@@ -255,8 +255,8 @@ async function planReply(db: Db, p: any): Promise<Plan> {
   if (!agent?.active) return { kind: 'handoff', reason: 'agente desativado' };
   const allowed = await aiAllowed(db, p.tenant_id);
   if (!allowed.ok) return { kind: 'handoff', reason: allowed.reason! };
-  const { timezone } = await tenantAttendance(db, p.tenant_id);
-  if (!agentOnDuty(agent, timezone)) return { kind: 'handoff', reason: 'fora do horário do agente' };
+  const { timezone, attendance } = await tenantAttendance(db, p.tenant_id);
+  if (!agentOnDuty(agent, timezone, new Date(), attendance.holidays.map(h => h.date))) return { kind: 'handoff', reason: 'fora do horário do agente' };
   if (conv.ai_replies >= agent.max_replies) return { kind: 'handoff', reason: 'limite de respostas da IA na conversa', message: agent.handoff?.message };
   const provider = await loadProvider(db, p.tenant_id, agent.provider_id).catch(() => null);
   if (!provider) return { kind: 'handoff', reason: 'agente sem provedor de IA configurado' };

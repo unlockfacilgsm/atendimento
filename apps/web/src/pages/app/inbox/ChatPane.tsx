@@ -204,7 +204,7 @@ function MenuItem({ icon, children, onClick }: { icon: React.ReactNode; children
   return <button onClick={onClick} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-text hover:bg-surface-2 cursor-pointer"><span className="text-muted">{icon}</span>{children}</button>;
 }
 
-const SENDER_LABEL: Record<string, string> = { phone: 'Celular', bot: 'Robô', system: 'Mensagem automática' };
+const SENDER_LABEL: Record<string, string> = { phone: 'Celular', bot: 'Robô', system: 'Mensagem automática', campaign: 'Campanha' };
 
 function StatusIcon({ status }: { status: string }) {
   if (status === 'queued' || status === 'sending') return <Clock3 className="size-3.5" aria-label="Na fila" />;

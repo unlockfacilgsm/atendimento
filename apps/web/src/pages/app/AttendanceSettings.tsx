@@ -49,6 +49,19 @@ export function AttendanceSettingsTab() {
         </div>
         <p className="px-5 pb-4 text-xs text-muted">Mensagens de fila e de fora do horário ficam em cada departamento (Equipe → Departamentos).</p>
       </Card>
+      <Card>
+        <CardHeader title="Feriados" description="Nesses dias os departamentos, o bloco “Verificar horário” dos chatbots e os agentes de IA consideram a empresa fechada." />
+        <div className="space-y-2 p-5">
+          {(s.holidays ?? []).map((h, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <Input type="date" className="w-44" value={h.date} onChange={e => set('holidays', s.holidays.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} />
+              <Input className="max-w-xs" placeholder="Nome (ex.: Natal)" value={h.name} onChange={e => set('holidays', s.holidays.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+              <Button size="sm" variant="ghost" onClick={() => set('holidays', s.holidays.filter((_, j) => j !== i))}>Remover</Button>
+            </div>
+          ))}
+          <Button size="sm" variant="secondary" onClick={() => set('holidays', [...(s.holidays ?? []), { date: '', name: '' }])}>Adicionar feriado</Button>
+        </div>
+      </Card>
       <div className="flex justify-end"><Button loading={save.isPending} onClick={() => save.mutate()}>Salvar</Button></div>
     </div>
   );

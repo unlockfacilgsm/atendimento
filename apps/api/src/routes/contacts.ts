@@ -156,10 +156,10 @@ export async function contactRoutes(app: FastifyInstance) {
       if (phone && (await db.query('SELECT 1 FROM contacts WHERE phone = $1', [phone])).rowCount) throw conflict('Já existe um contato com este telefone.', 'duplicate_phone');
       const cf = b.customFields ? await cleanCustomFields(db, 'contact', b.customFields) : {};
       const r = (await db.query(
-        `INSERT INTO contacts (tenant_id, wa_id, phone, name, last_name, email, company, city, state, source, observations, owner_user_id, department_id, custom_fields)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+        `INSERT INTO contacts (tenant_id, wa_id, phone, name, last_name, email, company, city, state, source, observations, owner_user_id, department_id, custom_fields, opt_out, opt_out_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, CASE WHEN $15 THEN now() END) RETURNING id`,
         [auth.tenantId, phone ?? `manual:${crypto.randomUUID()}`, phone, b.name ?? null, b.lastName ?? null, b.email || null, b.company ?? null,
-          b.city ?? null, b.state ?? null, b.source ?? 'manual', b.observations ?? null, b.ownerUserId ?? null, b.departmentId ?? null, JSON.stringify(cf)],
+          b.city ?? null, b.state ?? null, b.source ?? 'manual', b.observations ?? null, b.ownerUserId ?? null, b.departmentId ?? null, JSON.stringify(cf), b.optOut ?? false],
       )).rows[0];
       if (b.tagIds?.length) await setContactTags(db, auth.tenantId, r.id, b.tagIds, [], auth.userId);
       await contactEvent(db, auth.tenantId, r.id, 'created', auth.userId, { source: b.source ?? 'manual' });

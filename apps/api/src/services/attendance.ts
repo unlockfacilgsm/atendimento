@@ -97,9 +97,9 @@ export async function templateValues(db: Db, tenantId: string, convId: string, a
  */
 export async function queueSystemMessage(
   db: Db, tenantId: string, conv: { id: string; connection_id: string | null }, text: string, after: AfterCommit,
-  opts: { senderType?: 'system' | 'bot'; mediaId?: string | null; metadata?: Record<string, unknown> } = {},
-): Promise<void> {
-  if ((!text.trim() && !opts.mediaId) || !conv.connection_id) return;
+  opts: { senderType?: 'system' | 'bot' | 'campaign' | 'agent'; senderUserId?: string | null; mediaId?: string | null; metadata?: Record<string, unknown> } = {},
+): Promise<string | null> {
+  if ((!text.trim() && !opts.mediaId) || !conv.connection_id) return null;
   let type = 'text';
   let filename: string | null = null;
   if (opts.mediaId) {
@@ -109,9 +109,9 @@ export async function queueSystemMessage(
     filename = f.filename;
   }
   const m = (await db.query(
-    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, type, body, media_id, status, metadata)
-     VALUES ($1,$2,$3,'out',$4,$5,$6,$7,'queued',$8) RETURNING id`,
-    [tenantId, conv.id, conv.connection_id, opts.senderType ?? 'system', type, text.trim() || null, opts.mediaId ?? null, JSON.stringify(opts.metadata ?? {})],
+    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, sender_user_id, type, body, media_id, status, metadata)
+     VALUES ($1,$2,$3,'out',$4,$9,$5,$6,$7,'queued',$8) RETURNING id`,
+    [tenantId, conv.id, conv.connection_id, opts.senderType ?? 'system', type, text.trim() || null, opts.mediaId ?? null, JSON.stringify(opts.metadata ?? {}), opts.senderUserId ?? null],
   )).rows[0];
   await db.query(`UPDATE conversations SET last_message_at = now(), last_message_preview = $2, last_message_direction = 'out' WHERE id = $1`, [conv.id, previewOf(type, text, filename)]);
   const connectionId = conv.connection_id;
@@ -119,6 +119,7 @@ export async function queueSystemMessage(
     await enqueueSend(connectionId, tenantId, m.id);
   });
   after.push(() => publishMessageById(db, tenantId, m.id, conv.id));
+  return m.id as string;
 }
 
 /** Para o robô da conversa (um humano assumiu, transferiu ou finalizou). */
@@ -228,8 +229,8 @@ export async function tryDistribute(db: Db, tenantId: string, conv: any, dept: D
   }
   const fresh = (await db.query('SELECT waiting_notified_at FROM conversations WHERE id = $1', [conv.id])).rows[0];
   if (!fresh?.waiting_notified_at) {
-    const { timezone } = await tenantAttendance(db, tenantId);
-    const open = isOpenAt(dept.business_hours, timezone);
+    const { timezone, attendance } = await tenantAttendance(db, tenantId);
+    const open = isOpenAt(dept.business_hours, timezone, new Date(), attendance.holidays.map(h => h.date));
     const text = open ? dept.waiting_message : (dept.away_message || dept.waiting_message);
     if (text) {
       await queueSystemMessage(db, tenantId, conv, renderTemplate(text, await templateValues(db, tenantId, conv.id, null, dept.name)), after);

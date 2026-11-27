@@ -285,14 +285,14 @@ export async function chatbotRoutes(app: FastifyInstance) {
     return tdb(req, async db => {
       const outputs: { kind: string; text?: string; media?: unknown; label?: string }[] = [];
       const steps: { nodeId: string | null; outcome: string; detail?: unknown }[] = [];
-      const { timezone, company } = await tenantAttendance(db, auth.tenantId);
+      const { timezone, company, attendance } = await tenantAttendance(db, auth.tenantId);
       const media = await mediaMap(db, auth.tenantId, b.graph as BotGraph);
       const tagName = async (id: string) => (await db.query('SELECT name FROM tags WHERE id = $1', [id])).rows[0]?.name ?? 'etiqueta removida';
       const deptName = async (id: string) => (await db.query('SELECT name FROM departments WHERE id = $1', [id])).rows[0]?.name ?? 'departamento removido';
       const now = b.now ? new Date(b.now) : new Date();
       const { firstName, timeValues } = await import('@plataforma/shared');
       const io: BotIO = {
-        timezone, now: () => now,
+        timezone, now: () => now, holidays: attendance.holidays.map(h => h.date),
         baseValues: async () => ({ nome: b.contact.name, primeiro_nome: firstName(b.contact.name), telefone: '+55 11 90000-0000', atendente: '', departamento: '', empresa: company, ...timeValues(timezone, now) }),
         sendText: async text => { outputs.push({ kind: 'text', text }); },
         sendMedia: async (mediaId, caption) => { outputs.push({ kind: 'media', media: (media as any)[mediaId] ?? { missing: true }, text: caption }); },

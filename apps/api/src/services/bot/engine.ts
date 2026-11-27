@@ -26,6 +26,8 @@ export interface ContactSnapshot {
 
 export interface BotIO {
   timezone: string;
+  /** Feriados da empresa (AAAA-MM-DD): o bloco "Verificar horário" considera fechado. */
+  holidays?: string[];
   baseValues(): Promise<Record<string, string>>;
   sendText(text: string): Promise<void>;
   sendMedia(mediaId: string, caption?: string): Promise<void>;
@@ -257,7 +259,7 @@ export async function runBot(graphIn: BotGraph, stateIn: BotState, event: BotEve
         }
         case 'check_hours': {
           const hours = d.mode === 'department' ? await io.departmentHours(d.departmentId) : (d.hours as BusinessHours);
-          const open = isOpenAt(hours, io.timezone, io.now());
+          const open = isOpenAt(hours, io.timezone, io.now(), io.holidays ?? []);
           if (!(await go(open ? 'open' : 'closed'))) return { state, status: 'finished' };
           break;
         }

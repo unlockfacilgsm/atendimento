@@ -51,6 +51,7 @@ const COUNTERS: Partial<Record<LimitKey, string>> = {
   messages_month: `SELECT count(*)::int AS n FROM messages WHERE tenant_id = $1 AND direction = 'out'
                      AND sender_type <> 'phone' AND created_at >= date_trunc('month', now())`,
   chatbots: `SELECT count(*)::int AS n FROM chatbots WHERE tenant_id = $1`,
+  campaigns_month: `SELECT count(*)::int AS n FROM campaigns WHERE tenant_id = $1 AND launched_at >= date_trunc('month', now())`,
   ai_agents: `SELECT count(*)::int AS n FROM ai_agents WHERE tenant_id = $1`,
   ai_tokens_month: `SELECT COALESCE(sum(input_tokens + output_tokens), 0)::int AS n FROM ai_usage WHERE tenant_id = $1 AND created_at >= date_trunc('month', now())`,
   storage_mb: `SELECT ceil(COALESCE(sum(size_bytes), 0) / 1048576.0)::int AS n FROM media_files WHERE tenant_id = $1`,

@@ -58,6 +58,8 @@ export const attendanceSettingsSchema = z.object({
   autoCloseMessage: z.string().max(1000),
   /** Avisa o cliente que a mensagem foi lida quando o atendente abre a conversa. */
   sendReadReceipts: z.boolean(),
+  /** Feriados: nesses dias os horários de funcionamento contam como fechados. */
+  holidays: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), name: z.string().trim().max(80) })).max(100).default([]),
 });
 export type AttendanceSettings = z.infer<typeof attendanceSettingsSchema>;
 
@@ -70,4 +72,5 @@ export const DEFAULT_ATTENDANCE: AttendanceSettings = {
   autoCloseHours: null,
   autoCloseMessage: '',
   sendReadReceipts: true,
+  holidays: [],
 };

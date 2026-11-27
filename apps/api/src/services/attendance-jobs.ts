@@ -2,6 +2,7 @@ import { withSystem, type Db } from '../db/pool.js';
 import { autoCloseIdle, distributeWaiting, runAfterCommit, type AfterCommit } from './attendance.js';
 import { tickBotTimers } from './bot/runtime.js';
 import { runAiTick } from './ai/agent.js';
+import { tickCampaigns, tickFollowups, tickScheduled } from './campaigns.js';
 
 // Tarefas periódicas do atendimento (rodam no worker, uma instância por vez via advisory lock):
 //  - distribuir conversas da fila quando alguém fica disponível/online;
@@ -32,5 +33,17 @@ export function startAttendanceJobs(log: (m: string) => void): () => void {
     aiBusy = true;
     void runAiTick(log).catch(err => log(`[ia] ${(err as Error).message}`)).finally(() => { aiBusy = false; });
   }, 1_500);
-  return () => { clearInterval(t1); clearInterval(t2); clearInterval(t3); clearInterval(t4); };
+  // Campanhas (uma mensagem por vez, respeitando intervalo/janela/limite), agendadas e acompanhamentos.
+  const guarded = (name: string, fn: () => Promise<unknown>) => {
+    let busy = false;
+    return () => {
+      if (busy) return;
+      busy = true;
+      void fn().catch(err => log(`[${name}] ${(err as Error).message}`)).finally(() => { busy = false; });
+    };
+  };
+  const t5 = setInterval(guarded('campanhas', tickCampaigns), 2_000);
+  const t6 = setInterval(guarded('agendadas', tickScheduled), 10_000);
+  const t7 = setInterval(guarded('acompanhamento', tickFollowups), 60_000);
+  return () => { [t1, t2, t3, t4, t5, t6, t7].forEach(clearInterval); };
 }

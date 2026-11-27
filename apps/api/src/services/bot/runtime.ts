@@ -32,13 +32,14 @@ export async function loadPublishedFlow(db: Db, tenantId: string, chatbotId: str
 }
 
 /** IO real: mensagens vão para a fila do WhatsApp; ações mexem na conversa/contato. */
-function dbIO(db: Db, tenantId: string, conv: any, sessionId: string, timezone: string, after: AfterCommit): BotIO {
+function dbIO(db: Db, tenantId: string, conv: any, sessionId: string, timezone: string, after: AfterCommit, holidays: string[] = []): BotIO {
   return {
     timezone,
+    holidays,
     now: () => new Date(),
     baseValues: () => templateValues(db, tenantId, conv.id, null),
-    sendText: text => queueSystemMessage(db, tenantId, conv, text, after, { senderType: 'bot' }),
-    sendMedia: (mediaId, caption) => queueSystemMessage(db, tenantId, conv, caption ?? '', after, { senderType: 'bot', mediaId }),
+    sendText: async text => { await queueSystemMessage(db, tenantId, conv, text, after, { senderType: 'bot' }); },
+    sendMedia: async (mediaId, caption) => { await queueSystemMessage(db, tenantId, conv, caption ?? '', after, { senderType: 'bot', mediaId }); },
     addTag: async tagId => { if ((await db.query('SELECT 1 FROM tags WHERE id = $1 AND tenant_id = $2', [tagId, tenantId])).rowCount) await setContactTags(db, tenantId, conv.contact_id, [tagId], [], null); },
     removeTag: tagId => setContactTags(db, tenantId, conv.contact_id, [], [tagId], null),
     addNote: async text => {
@@ -118,8 +119,8 @@ async function persist(db: Db, tenantId: string, conv: any, sessionId: string, r
 }
 
 async function execute(db: Db, tenantId: string, conv: any, session: { id: string; state: BotState }, graph: BotGraph, event: BotEvent, after: AfterCommit) {
-  const { timezone } = await tenantAttendance(db, tenantId);
-  const io = dbIO(db, tenantId, conv, session.id, timezone, after);
+  const { timezone, attendance } = await tenantAttendance(db, tenantId);
+  const io = dbIO(db, tenantId, conv, session.id, timezone, after, attendance.holidays.map(h => h.date));
   const r = await runBot(graph, session.state, event, io);
   await persist(db, tenantId, conv, session.id, r, after);
   return r;

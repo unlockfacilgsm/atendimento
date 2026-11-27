@@ -22,6 +22,7 @@ import { contactRoutes } from './routes/contacts.js';
 import { crmRoutes } from './routes/crm.js';
 import { chatbotRoutes } from './routes/chatbots.js';
 import { aiRoutes } from './routes/ai.js';
+import { campaignRoutes } from './routes/campaigns.js';
 import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
@@ -93,6 +94,7 @@ export async function buildApp() {
   await app.register(crmRoutes);
   await app.register(chatbotRoutes);
   await app.register(aiRoutes);
+  await app.register(campaignRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });

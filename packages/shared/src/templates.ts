@@ -38,8 +38,15 @@ export function firstName(name: string | null | undefined): string {
 /** Horário de funcionamento: {"1":[["09:00","18:00"]], ...} (0 = domingo). Vazio = sempre aberto. */
 export type BusinessHours = Partial<Record<'0' | '1' | '2' | '3' | '4' | '5' | '6', [string, string][]>>;
 
-export function isOpenAt(hours: BusinessHours | null | undefined, timezone: string, now = new Date()): boolean {
+/** Data local (AAAA-MM-DD) no fuso da empresa. */
+export function localDate(timezone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Aberto agora? Em feriado (lista de datas AAAA-MM-DD) conta como fechado — se houver horário definido. */
+export function isOpenAt(hours: BusinessHours | null | undefined, timezone: string, now = new Date(), holidays: string[] = []): boolean {
   if (!hours || Object.keys(hours).length === 0) return true;
+  if (holidays.length && holidays.includes(localDate(timezone, now))) return false;
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: timezone, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
   }).formatToParts(now).map(p => [p.type, p.value]));

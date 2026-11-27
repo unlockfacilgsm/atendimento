@@ -6,6 +6,7 @@ import type { InboundMessage, ReceiptStatus } from './driver.js';
 import { CONVERSATION_SELECT, MESSAGE_SELECT, conversationDto, messageDto, previewOf } from './dto.js';
 import { convMeta, routeToDepartment, runAfterCommit, tenantAttendance, type AfterCommit } from '../services/attendance.js';
 import { botOnInbound, pauseBotForHuman } from '../services/bot/runtime.js';
+import { handleOptOutKeyword } from '../services/campaigns.js';
 
 // Gravação do que chega do WhatsApp. Roda no worker com o papel de sistema,
 // então TODA consulta aqui filtra tenant_id explicitamente.
@@ -112,6 +113,11 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
                 waiting_since = CASE WHEN handler = 'waiting' THEN COALESCE(waiting_since, $2) ELSE waiting_since END
           WHERE id = $1`, [conv.id, m.timestamp],
       );
+      // "SAIR"/"PARAR" (mensagem exata): descadastro de campanhas, sem acionar robô nem fila.
+      if (m.text && await handleOptOutKeyword(db, tenantId, { id: conv.id, connection_id: connectionId, contact_id: contactId }, m.text, after)) {
+        if (conv.created) await db.query(`UPDATE conversations SET status = 'closed', closed_at = now() WHERE id = $1`, [conv.id]);
+        return { messageId: ins.rows[0].id as string, conversationId: conv.id, contactId, contactCreated: !contactBefore.rowCount };
+      }
       // Primeiro o robô (fluxo em andamento ou chatbot com gatilho). Isolado em SAVEPOINT:
       // se o robô falhar, a mensagem do cliente continua gravada e a conversa vai para as pessoas.
       let botHandled = false;
