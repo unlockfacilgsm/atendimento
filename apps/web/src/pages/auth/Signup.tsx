@@ -8,6 +8,8 @@ import { useAuth } from '../../lib/auth';
 import { fmtMoney } from '../../lib/format';
 import { Button, Card, ErrorBlock, Field, Input, LoadingBlock, cx } from '../../components/ui';
 import { AuthLayout, FormError } from './AuthLayout';
+import { CodeStep, type ChallengeInfo } from './CodeStep';
+import { PasswordInput } from './Login';
 
 interface PublicPlan {
   key: string; name: string; description: string; priceCents: number; currency: string; billingInterval: string; trialDays: number;
@@ -24,6 +26,7 @@ export function SignupPage() {
   const [form, setForm] = useState({ companyName: '', name: '', email: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
 
   useEffect(() => {
     const list = plans.data?.plans;
@@ -35,9 +38,7 @@ export function SignupPage() {
     setError(null);
     setLoading(true);
     try {
-      const r = await api.post<{ accessToken: string }>('/api/auth/signup', { ...form, planKey });
-      await acceptToken(r.accessToken);
-      navigate('/', { replace: true });
+      setChallenge(await api.post<ChallengeInfo>('/api/auth/signup', { ...form, planKey }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -46,6 +47,22 @@ export function SignupPage() {
   }
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  if (challenge) {
+    return (
+      <AuthLayout title="Confirme seu e-mail" subtitle="Falta pouco: a conta é criada assim que você confirmar o código.">
+        <CodeStep
+          challenge={challenge} submitLabel="Confirmar e criar conta"
+          onBack={() => setChallenge(null)}
+          onVerify={async (challengeId, code) => {
+            const r = await api.post<{ accessToken: string }>('/api/auth/signup/verify', { challengeId, code });
+            await acceptToken(r.accessToken);
+            navigate('/', { replace: true });
+          }}
+        />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout wide title="Crie a conta da sua empresa" subtitle="Escolha um plano. Você pode mudar depois.">
@@ -71,9 +88,9 @@ export function SignupPage() {
           <Field label="Nome da empresa">{id => <Input id={id} required minLength={2} value={form.companyName} onChange={set('companyName')} autoComplete="organization" />}</Field>
           <Field label="Seu nome">{id => <Input id={id} required minLength={2} value={form.name} onChange={set('name')} autoComplete="name" />}</Field>
           <Field label="E-mail">{id => <Input id={id} type="email" required value={form.email} onChange={set('email')} autoComplete="email" />}</Field>
-          <Field label="Senha" hint="Pelo menos 10 caracteres, com letras e números.">{id => <Input id={id} type="password" required minLength={10} value={form.password} onChange={set('password')} autoComplete="new-password" />}</Field>
+          <Field label="Senha" hint="Pelo menos 10 caracteres, com letras e números.">{id => <PasswordInput id={id} value={form.password} onChange={v => setForm(f => ({ ...f, password: v }))} autoComplete="new-password" minLength={10} />}</Field>
           <FormError message={error} />
-          <Button type="submit" className="w-full" loading={loading} disabled={!planKey}>Criar conta</Button>
+          <Button type="submit" className="w-full" loading={loading} disabled={!planKey}>Continuar</Button>
         </form>
       </Card>
       <p className="mt-6 text-center text-sm text-muted">Já tem conta? <Link to="/login" className="font-medium text-primary hover:underline">Entrar</Link></p>

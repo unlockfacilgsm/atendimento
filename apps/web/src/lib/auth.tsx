@@ -16,13 +16,15 @@ export interface Me {
 
 export interface TenantChoice { id: string; name: string; slug: string }
 
-type LoginResult = { ok: true } | { ok: false; tenants: TenantChoice[] };
+export interface LoginChallenge { challengeId: string; email: string; expiresInSec: number; resendInSec: number }
+type LoginResult = { ok: true } | { ok: false; tenants: TenantChoice[] } | { ok: false; code: LoginChallenge };
 
 interface AuthCtx {
   status: 'loading' | 'anon' | 'ready';
   me: Me | null;
   can: (p: Permission) => boolean;
   login: (email: string, password: string, tenantId?: string) => Promise<LoginResult>;
+  verifyLoginCode: (challengeId: string, code: string, trustDevice: boolean) => Promise<void>;
   acceptToken: (token: string) => Promise<void>;
   logout: () => Promise<void>;
   switchTenant: (tenantId: string) => Promise<void>;
@@ -59,10 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const acceptToken = useCallback(async (token: string) => { api.setToken(token); await reload(); }, [reload]);
 
   const login = useCallback(async (email: string, password: string, tenantId?: string): Promise<LoginResult> => {
-    const r = await api.post<{ accessToken?: string; chooseTenant?: boolean; tenants?: TenantChoice[] }>('/api/auth/login', { email, password, tenantId });
+    const r = await api.post<{ accessToken?: string; chooseTenant?: boolean; tenants?: TenantChoice[]; codeRequired?: boolean } & Partial<LoginChallenge>>('/api/auth/login', { email, password, tenantId });
     if (r.chooseTenant) return { ok: false, tenants: r.tenants ?? [] };
+    if (r.codeRequired) return { ok: false, code: { challengeId: r.challengeId!, email: r.email!, expiresInSec: r.expiresInSec!, resendInSec: r.resendInSec! } };
     await acceptToken(r.accessToken!);
     return { ok: true };
+  }, [acceptToken]);
+
+  const verifyLoginCode = useCallback(async (challengeId: string, code: string, trustDevice: boolean) => {
+    const r = await api.post<{ accessToken: string }>('/api/auth/login/verify', { challengeId, code, trustDevice });
+    await acceptToken(r.accessToken);
   }, [acceptToken]);
 
   const logout = useCallback(async () => {
@@ -78,9 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [acceptToken]);
 
   const value = useMemo<AuthCtx>(() => ({
-    status, me, login, logout, switchTenant, reload, acceptToken,
+    status, me, login, verifyLoginCode, logout, switchTenant, reload, acceptToken,
     can: (p: Permission) => !!me?.permissions.includes(p),
-  }), [status, me, login, logout, switchTenant, reload, acceptToken]);
+  }), [status, me, login, verifyLoginCode, logout, switchTenant, reload, acceptToken]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -12,6 +12,8 @@ import { MODULES } from './components/modules';
 import { LoginPage } from './pages/auth/Login';
 import { SignupPage } from './pages/auth/Signup';
 import { ForcedPasswordChange } from './pages/auth/ChangePassword';
+import { ForgotPasswordPage } from './pages/auth/ForgotPassword';
+import { AcceptInvitePage } from './pages/auth/AcceptInvite';
 import { DashboardPage } from './pages/app/Dashboard';
 import { TeamPage } from './pages/app/Team';
 import { InboxPage } from './pages/app/inbox/InboxPage';
@@ -50,6 +52,8 @@ function TenantRoutes() {
     return (
       <Routes>
         <Route path="/cadastro" element={<SignupPage />} />
+        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="/convite/:token" element={<AcceptInvitePage />} />
         <Route path="*" element={<LoginPage />} />
       </Routes>
     );
@@ -58,6 +62,7 @@ function TenantRoutes() {
   const pending = MODULES.filter(m => m.phase !== null && (!m.permission || can(m.permission)));
   return (
     <Routes>
+      <Route path="convite/:token" element={<AcceptInvitePage />} />
       <Route element={<RealtimeProvider><AppShell /></RealtimeProvider>}>
         <Route index element={<DashboardPage />} />
         {can('team.manage') && <Route path="equipe" element={<TeamPage />} />}
