@@ -35,10 +35,15 @@ describe('desempenho com volume', () => {
     const timings: Record<string, number> = {};
     const time = async (name: string, method: 'GET' | 'POST', url: string, payload?: object) => {
       await app.inject({ method, url, headers: auth(c.token), payload });   // aquece
-      const s = performance.now();
-      const r = await app.inject({ method, url, headers: auth(c.token), payload });
-      timings[name] = Math.round(performance.now() - s);
-      expect(r.statusCode, `${name}: ${r.body.slice(0, 200)}`).toBe(200);
+      // Mediana de 3: uma pausa isolada do processo de teste (já rodou todos os outros arquivos) não reprova a tela.
+      const runs: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        const s = performance.now();
+        const r = await app.inject({ method, url, headers: auth(c.token), payload });
+        runs.push(performance.now() - s);
+        expect(r.statusCode, `${name}: ${r.body.slice(0, 200)}`).toBe(200);
+      }
+      timings[name] = Math.round(runs.sort((x, y) => x - y)[1]);
     };
     await time('caixa de entrada', 'GET', '/api/conversations?tab=all');
     await time('busca na caixa', 'GET', '/api/conversations?tab=all&search=Cliente%2012');
@@ -49,6 +54,8 @@ describe('desempenho com volume', () => {
     await time('relatório geral 30 dias', 'GET', `/api/reports/overview?from=${monthAgo}&to=${today}`);
     await time('relatório por atendente', 'GET', `/api/reports/agents?from=${monthAgo}&to=${today}`);
     console.log('[desempenho]', JSON.stringify(timings));
-    for (const [name, ms] of Object.entries(timings)) expect(ms, name).toBeLessThan(2000);
+    // Típico: < 150 ms. O limite é folgado porque no Docker do Windows o disco é compartilhado com o resto da máquina
+    // e às vezes atrasa tudo por alguns segundos (medido: COMMITs de até ~0,9 s). Índice faltando deixa a tela lenta SEMPRE — isso o teste pega.
+    for (const [name, ms] of Object.entries(timings)) expect(ms, name).toBeLessThan(3000);
   }, 120_000);
 });

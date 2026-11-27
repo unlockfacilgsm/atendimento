@@ -7,6 +7,7 @@ import { api, errorMessage } from '../lib/api';
 import { effectiveTheme, setUserTheme, type ThemePref } from '../lib/theme';
 import { MODULES } from './modules';
 import { Avatar, cx, useToast } from './ui';
+import { TeamChatButton } from './TeamChat';
 
 function usePersistent(key: string, initial: boolean): [boolean, (v: boolean) => void] {
   const [v, setV] = useState(() => { try { return localStorage.getItem(key) === '1' ? true : localStorage.getItem(key) === '0' ? false : initial; } catch { return initial; } });
@@ -201,6 +202,7 @@ export function AppShell() {
           <span className="truncate text-sm font-medium text-text lg:hidden">{current?.label}</span>
           <div className="ml-auto flex items-center gap-1.5">
             <AvailabilityToggle />
+            <TeamChatButton />
             <TenantSwitcher />
             <ThemeButton />
             <UserMenu />

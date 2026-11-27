@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@
 import {
   AlertCircle, ArrowLeft, Bot as BotIcon, Check, CheckCheck, CheckCircle2, ChevronDown, Clock3, Download, FileText, Flag, Lock, PanelRightClose,
   PanelRightOpen, PauseCircle, Reply, RotateCw, Undo2, UserCheck, UserMinus, Users, X,
+  CalendarClock, MessageCircle,
 } from 'lucide-react';
 import { api, errorMessage } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -15,6 +16,8 @@ import { Composer } from './Composer';
 import { SidePanel } from './SidePanel';
 import { TransferModal } from './StartConversation';
 import { BotModal } from './BotModal';
+import { ShareConversationModal } from '../../../components/TeamChat';
+import { ScheduleModal } from '../campaigns/SchedulesPage';
 
 const msgTime = (m: Message) => m.waTimestamp ?? m.createdAt;
 
@@ -33,6 +36,8 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
   const [busy, setBusy] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [botModal, setBotModal] = useState(false);
+  const [shareModal, setShareModal] = useState(false);
+  const [scheduleModal, setScheduleModal] = useState(false);
 
   const q = useInfiniteQuery({
     queryKey: key,
@@ -150,6 +155,8 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
                     <MenuItem icon={<PauseCircle className="size-4" />} onClick={() => void action('', { onHold: !c.onHold }, 'patch')}>{c.onHold ? 'Tirar da espera' : 'Colocar em espera'}</MenuItem>
                     {(mine || can('team.manage')) && c.assignedUser && <MenuItem icon={<Lock className="size-4" />} onClick={() => void action('', { isPrivate: !c.isPrivate }, 'patch')}>{c.isPrivate ? 'Liberar para a equipe' : 'Privar conversa'}</MenuItem>}
                     {c.handler !== 'bot' && (!c.assignedUser || mine || can('conversations.transfer')) && <MenuItem icon={<BotIcon className="size-4" />} onClick={() => { setMenu(false); setBotModal(true); }}>Devolver ao robô</MenuItem>}
+                    {c.contact.phone && <MenuItem icon={<CalendarClock className="size-4" />} onClick={() => { setMenu(false); setScheduleModal(true); }}>Agendar mensagem</MenuItem>}
+                    <MenuItem icon={<MessageCircle className="size-4" />} onClick={() => { setMenu(false); setShareModal(true); }}>Compartilhar com a equipe</MenuItem>
                     {c.assignedUser && (mine || can('conversations.transfer')) && <MenuItem icon={<UserMinus className="size-4" />} onClick={() => void action('unassign', {}, 'post', 'Conversa liberada para a fila.')}>Tirar responsável</MenuItem>}
                   </div>
                 )}
@@ -192,6 +199,8 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
       {side && <SidePanel conversation={c} />}
       {drawer && <SidePanel conversation={c} overlay onClose={() => setDrawer(false)} />}
       {transferring && <TransferModal conversationId={c.id} currentDepartmentId={c.department?.id ?? null} onClose={() => setTransferring(false)} onDone={() => { setTransferring(false); onChanged(); void qc.invalidateQueries({ queryKey: ['conversation', c.id] }); void qc.invalidateQueries({ queryKey: ['conv-events', c.id] }); }} />}
+      {shareModal && <ShareConversationModal conversationId={c.id} contactName={c.contact.name} onClose={() => setShareModal(false)} />}
+      {scheduleModal && <ScheduleModal item={null} preset={null} presetContact={{ id: c.contact.id, label: c.contact.name, connectionId: c.connection?.id ?? null }} onClose={() => setScheduleModal(false)} />}
       {botModal && <BotModal conversationId={c.id} onClose={() => setBotModal(false)} onDone={() => { setBotModal(false); onChanged(); void qc.invalidateQueries({ queryKey: ['conversation', c.id] }); void qc.invalidateQueries({ queryKey: ['conv-events', c.id] }); }} />}
       <ConfirmDialog open={confirmClose} onClose={() => setConfirmClose(false)} loading={busy} title="Finalizar atendimento" confirmLabel="Finalizar"
         onConfirm={() => { setConfirmClose(false); void action('close', {}, 'post', 'Atendimento finalizado.'); }}

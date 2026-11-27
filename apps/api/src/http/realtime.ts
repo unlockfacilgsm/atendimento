@@ -50,6 +50,7 @@ export function attachRealtime(app: FastifyInstance): { close: () => Promise<voi
   io.on('connection', socket => {
     const auth = socket.data.auth as TenantAuth;
     void socket.join(room.tenant(auth.tenantId));
+    void socket.join(`u:${auth.tenantId}:${auth.userId}`);
     if (auth.permissions.has('conversations.view')) void socket.join(room.conversations(auth.tenantId));
     void touchPresence(auth.tenantId, auth.userId);
     const presence = setInterval(() => void touchPresence(auth.tenantId, auth.userId), PRESENCE_MS);
@@ -83,6 +84,7 @@ export function attachRealtime(app: FastifyInstance): { close: () => Promise<voi
       }
     }
     if (env.scope === 'tenant') { io.to(room.tenant(tenantId)).emit(env.event, env.data); return; }
+    if (env.scope === 'users') { for (const u of env.userIds ?? []) io.to(`u:${tenantId}:${u}`).emit(env.event, env.data); return; }
     if (!env.meta) { io.to(room.conversations(tenantId)).emit(env.event, env.data); return; }
     // Conversa: entrega só a quem pode ver; quem deixou de poder ver recebe "conversation.hidden".
     for (const s of await io.in(room.conversations(tenantId)).fetchSockets()) {

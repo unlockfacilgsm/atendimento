@@ -139,18 +139,18 @@ function ListView({ onOpen }: { onOpen: (s: Scheduled) => void }) {
   );
 }
 
-function ScheduleModal({ item, preset, onClose }: { item: Scheduled | null; preset: Date | null; onClose: () => void }) {
+export function ScheduleModal({ item, preset, onClose, presetContact }: { item: Scheduled | null; preset: Date | null; onClose: () => void; presetContact?: { id: string; label: string; connectionId?: string | null } }) {
   const qc = useQueryClient();
   const toast = useToast();
   const conns = useQuery({ queryKey: ['wa-connections'], queryFn: () => api.get<{ connections: { id: string; name: string }[] }>('/api/whatsapp/connections') });
-  const [contact, setContact] = useState<{ id: string; label: string } | null>(item ? { id: item.contactId, label: item.contactName || `+${item.phone}` } : null);
+  const [contact, setContact] = useState<{ id: string; label: string } | null>(item ? { id: item.contactId, label: item.contactName || `+${item.phone}` } : presetContact ?? null);
   const [search, setSearch] = useState('');
   const found = useQuery({
     queryKey: ['contact-search', search], enabled: search.trim().length >= 2,
     queryFn: () => api.get<{ contacts: { id: string; name: string | null; displayName?: string; phone: string | null }[] }>(`/api/contacts?q=${encodeURIComponent(search)}&limit=8`),
   });
   const [f, setF] = useState({
-    connectionId: item?.connectionId ?? null as string | null, body: item?.body ?? '', recurrence: item?.recurrence ?? 'none' as Scheduled['recurrence'], note: item?.note ?? '',
+    connectionId: item?.connectionId ?? presetContact?.connectionId ?? null as string | null, body: item?.body ?? '', recurrence: item?.recurrence ?? 'none' as Scheduled['recurrence'], note: item?.note ?? '',
     sendAt: localInput(item ? new Date(item.sendAt) : preset ?? new Date(Date.now() + 3600_000)),
   });
   const save = useMutation({

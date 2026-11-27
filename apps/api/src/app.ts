@@ -27,6 +27,7 @@ import { integrationRoutes } from './routes/integrations.js';
 import { publicApiRoutes } from './routes/public-api.js';
 import { reportRoutes } from './routes/reports.js';
 import { systemRoutes } from './routes/system.js';
+import { teamChatRoutes } from './routes/team-chat.js';
 import { openApiDocument } from './routes/openapi.js';
 import { attachRealtime } from './http/realtime.js';
 
@@ -105,6 +106,7 @@ export async function buildApp() {
   await app.register(integrationRoutes);
   await app.register(publicApiRoutes);
   await app.register(systemRoutes);
+  await app.register(teamChatRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });
