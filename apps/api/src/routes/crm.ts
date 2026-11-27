@@ -167,6 +167,7 @@ export async function crmRoutes(app: FastifyInstance) {
     const { id } = parse(idParam, req.params);
     const q = parse(z.object({ from: z.string().date().optional(), to: z.string().date().optional() }), req.query);
     return tdb(req, async db => {
+      if (!(await db.query('SELECT 1 FROM pipelines WHERE id = $1', [id])).rowCount) throw notFound('Pipeline não encontrado.');   // F-13
       const from = q.from ?? new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
       const to = q.to ?? new Date().toISOString().slice(0, 10);
       const params = [id, from, to];

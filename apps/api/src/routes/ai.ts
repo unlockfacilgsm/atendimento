@@ -328,7 +328,11 @@ export async function aiRoutes(app: FastifyInstance) {
     const { id } = parse(idParam, req.params);
     const { q } = parse(z.object({ q: z.string().trim().min(1).max(500) }), req.query);
     const auth = tenantAuth(req);
-    return tdb(req, async db => ({ results: await searchKnowledge(db, auth.tenantId, [id], q, 8, 12000) }));
+    return tdb(req, async db => {
+      // F-13: base de outra empresa (ou inexistente) = 404, não lista vazia.
+      if (!(await db.query('SELECT 1 FROM ai_knowledge_bases WHERE id = $1', [id])).rowCount) throw notFound('Base de conhecimento não encontrada.');
+      return { results: await searchKnowledge(db, auth.tenantId, [id], q, 8, 12000) };
+    });
   });
 
   // ---------------------------------------------------------------- agentes

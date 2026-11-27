@@ -164,7 +164,9 @@ export async function integrationRoutes(app: FastifyInstance) {
   app.get('/api/integrations/webhooks/:id/deliveries', guard, async req => {
     const { id } = parse(idParam, req.params);
     const q = parse(z.object({ status: z.enum(['pending', 'success', 'failed']).optional(), page: z.coerce.number().int().min(1).default(1) }), req.query);
-    return tdb(req, async db => ({
+    return tdb(req, async db => {
+      if (!(await db.query('SELECT 1 FROM webhooks WHERE id = $1', [id])).rowCount) throw notFound('Webhook não encontrado.');   // F-13
+      return ({
       deliveries: (await db.query(
         `SELECT id, event_id, event, status, attempts, next_attempt_at, response_status, response_body, error, duration_ms, created_at, delivered_at, payload
            FROM webhook_deliveries WHERE webhook_id = $1 AND ($2::text IS NULL OR status = $2) ORDER BY id DESC LIMIT 50 OFFSET $3`,
@@ -173,7 +175,8 @@ export async function integrationRoutes(app: FastifyInstance) {
         id: Number(r.id), eventId: r.event_id, event: r.event, status: r.status, attempts: r.attempts, nextAttemptAt: r.status === 'pending' ? r.next_attempt_at : null,
         responseStatus: r.response_status, responseBody: r.response_body, error: r.error, durationMs: r.duration_ms, createdAt: r.created_at, deliveredAt: r.delivered_at, payload: r.payload,
       })),
-    }));
+      });
+    });
   });
 
   // Reenviar uma entrega (falhou ou o destino pediu de novo).
