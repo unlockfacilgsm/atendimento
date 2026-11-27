@@ -41,6 +41,7 @@ export function attachRealtime(app: FastifyInstance): { close: () => Promise<voi
     const claims = token && await verifyAccessToken(token, 'tenant');
     const auth = claims && await resolveAuth(claims);
     if (!auth || auth.kind !== 'tenant') return next(new Error('unauthorized'));
+    if (auth.mustChangePassword) return next(new Error('password_change_required'));   // F-10
     socket.data.auth = auth;
     socket.data.claims = claims;
     socket.data.departments = await loadDepartments(auth.tenantId, auth.userId);

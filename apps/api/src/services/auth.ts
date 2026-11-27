@@ -283,6 +283,8 @@ export interface TenantAuth {
   roleKey: string;
   isOwner: boolean;
   permissions: Set<Permission>;
+  /** Senha temporária ainda não trocada: só pode trocar a senha (F-10). */
+  mustChangePassword: boolean;
 }
 export interface PlatformAuth { kind: 'platform'; userId: string; sessionId: string; totpEnabled: boolean }
 
@@ -306,7 +308,7 @@ export async function resolveAuth(claims: AccessClaims): Promise<TenantAuth | Pl
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
   const value = await withSystem(async db => {
     const s = (await db.query(
-      `SELECT s.user_id, s.tenant_id, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id
+      `SELECT s.user_id, s.tenant_id, u.disabled, u.must_change_password FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.id = $1 AND s.kind = $2 AND s.revoked_at IS NULL AND s.expires_at > now()`, [claims.sid, claims.kind],
     )).rows[0];
     if (!s || s.disabled || s.user_id !== claims.sub) return null;
@@ -323,7 +325,7 @@ export async function resolveAuth(claims: AccessClaims): Promise<TenantAuth | Pl
     )).rows[0];
     if (!m || m.status !== 'active' || !m.sub_status || BLOCKED_SUB.has(m.sub_status)) return null;
     return {
-      kind: 'tenant', userId: s.user_id, tenantId: s.tenant_id, sessionId: claims.sid, roleKey: m.key, isOwner: m.is_owner,
+      kind: 'tenant', userId: s.user_id, tenantId: s.tenant_id, sessionId: claims.sid, roleKey: m.key, isOwner: m.is_owner, mustChangePassword: !!s.must_change_password,
       permissions: effectivePermissions(m.permissions, m.extra_permissions, m.revoked_permissions, m.key),
     } as TenantAuth;
   });

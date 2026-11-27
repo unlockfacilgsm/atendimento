@@ -73,6 +73,9 @@ export async function addMember(owner: Company, roleKey: string, email = `func-$
     payload: { name: 'Funcionário', email, roleId: await roleId(owner.token, roleKey), password: PASSWORD },
   });
   if (res.statusCode !== 201) throw new Error(`addMember falhou: ${res.statusCode} ${res.body}`);
+  // Simula o 1º acesso já feito (a pessoa trocou a senha temporária). Desde a correção F-10
+  // o servidor bloqueia quem ainda está com senha temporária; isso é testado em team.test.ts.
+  await withSystem(db => db.query('UPDATE users SET must_change_password = false WHERE email = $1', [email]));
   const lr = await login(email, PASSWORD, owner.tenantId);
   return { membershipId: res.json().id as string, email, token: lr.json().accessToken as string };
 }

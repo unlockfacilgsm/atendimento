@@ -24,6 +24,14 @@ describe('equipe, papéis e permissões', () => {
     expect(temp).toBeTruthy();
     const l = (await login(email, temp)).json();
     expect(l.mustChangePassword).toBe(true);
+    // F-10: o servidor (não só a tela) bloqueia o uso antes de trocar a senha.
+    const h = auth(l.accessToken);
+    expect((await app.inject({ method: 'GET', url: '/api/conversations?tab=all', headers: h })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/contacts', headers: h })).json().error).toBe('password_change_required');
+    expect((await app.inject({ method: 'GET', url: '/api/auth/me', headers: h })).statusCode).toBe(200);
+    const ch = await app.inject({ method: 'POST', url: '/api/auth/change-password', headers: h, payload: { currentPassword: temp, newPassword: 'MinhaSenhaNova123' } });
+    expect(ch.statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: '/api/conversations?tab=all', headers: h })).statusCode).toBe(200);
   });
 
   it('permissão individual concedida e retirada vale na hora', async () => {
@@ -101,6 +109,8 @@ describe('equipe, papéis e permissões', () => {
     const email = `fin-${uniq()}@teste.dev`;
     const add = await app.inject({ method: 'POST', url: '/api/team/members', headers: auth(c.token), payload: { name: 'Fin', email, roleId: id, password: PASSWORD } });
     const token = (await login(email, PASSWORD, c.tenantId)).json().accessToken;
+    // 1º acesso: troca a senha definida pelo administrador (F-10).
+    await app.inject({ method: 'POST', url: '/api/auth/change-password', headers: auth(token), payload: { currentPassword: PASSWORD, newPassword: 'SenhaPropria123' } });
     expect((await app.inject({ method: 'GET', url: '/api/billing', headers: auth(token) })).statusCode).toBe(200);
     expect((await app.inject({ method: 'DELETE', url: `/api/team/roles/${id}`, headers: auth(c.token) })).statusCode).toBe(409);
     await app.inject({ method: 'PATCH', url: `/api/team/members/${add.json().id}`, headers: auth(c.token), payload: { roleId: await roleId(c.token, 'attendant') } });

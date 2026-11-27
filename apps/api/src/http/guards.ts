@@ -33,10 +33,16 @@ export function requireTenant(...perms: Permission[]) {
     if (!(await hitTenantRate(auth.tenantId, TENANT_RATE_PER_MIN))) {
       throw new AppError(429, 'tenant_rate_limited', 'Muitas requisições desta empresa. Aguarde um instante.');
     }
+    // F-10: com senha temporária, o servidor só libera o necessário para trocá-la.
+    if (auth.mustChangePassword && !PASSWORD_CHANGE_ALLOWED.has(req.routeOptions.url ?? '')) {
+      throw forbidden('Troque a senha temporária para continuar.', 'password_change_required');
+    }
     for (const p of perms) if (!auth.permissions.has(p)) throw forbidden();
     req.tenantAuth = auth;
   };
 }
+
+const PASSWORD_CHANGE_ALLOWED = new Set(['/api/auth/me', '/api/auth/change-password', '/api/auth/tenants', '/api/auth/switch-tenant']);
 
 /** Exige login no painel do SaaS (2FA obrigatório quando configurado). */
 export function requirePlatform(opts: { allowWithoutTotp?: boolean } = {}) {
