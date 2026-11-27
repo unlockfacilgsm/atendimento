@@ -23,6 +23,9 @@ export interface CreateTenantInput {
   adminName: string;
   adminEmail: string;
   adminPassword: string;
+  /** Hash argon2 já calculado (cadastro verificado por e-mail). Tem prioridade sobre adminPassword. */
+  adminPasswordHash?: string;
+  emailVerified?: boolean;
   mustChangePassword?: boolean;
   planKey: string;
   publicSignup: boolean;
@@ -60,8 +63,9 @@ export async function createTenant(db: Db, input: CreateTenantInput) {
   }
 
   const userId: string = existing?.id ?? (await db.query(
-    `INSERT INTO users (email, name, password_hash, must_change_password) VALUES ($1,$2,$3,$4) RETURNING id`,
-    [input.adminEmail, input.adminName, await hashPassword(input.adminPassword), !!input.mustChangePassword],
+    `INSERT INTO users (email, name, password_hash, must_change_password, email_verified_at)
+     VALUES ($1,$2,$3,$4, CASE WHEN $5 THEN now() END) RETURNING id`,
+    [input.adminEmail, input.adminName, input.adminPasswordHash ?? await hashPassword(input.adminPassword), !!input.mustChangePassword, !!input.emailVerified],
   )).rows[0].id;
 
   await db.query(

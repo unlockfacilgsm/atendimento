@@ -52,6 +52,10 @@ export async function runMaintenance(log: (m: string) => void = () => {}): Promi
     await del('wa_events', `DELETE FROM wa_events WHERE created_at < now() - interval '${RETENTION.waEventsDays} days'`);
     await del('sessions', `DELETE FROM sessions WHERE (revoked_at IS NOT NULL AND revoked_at < now() - interval '${RETENTION.sessionsDays} days')
                               OR expires_at < now() - interval '${RETENTION.sessionsDays} days'`);
+    // Autenticação por e-mail: códigos e tentativas só importam por algumas horas.
+    await del('email_codes', `DELETE FROM email_codes WHERE created_at < now() - interval '2 days'`);
+    await del('auth_failures', `DELETE FROM auth_failures WHERE created_at < now() - interval '2 days'`);
+    await del('trusted_devices', `DELETE FROM trusted_devices WHERE expires_at < now() - interval '7 days' OR revoked_at < now() - interval '7 days'`);
     await del('followup_log', `DELETE FROM followup_log WHERE created_at < now() - interval '${RETENTION.followupLogDays} days'`);
     return { purgedTenants, deleted };
   });

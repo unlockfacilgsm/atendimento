@@ -4,6 +4,15 @@ import { buildApp } from '../src/app.js';
 import { withSystem } from '../src/db/pool.js';
 import { seedPlans } from '../src/db/default-plans.js';
 import { hashPassword } from '../src/lib/crypto.js';
+import { devOutbox } from '../src/lib/email.js';
+
+/** Último código de 6 dígitos "enviado" para o e-mail (driver de log, só em testes/dev). */
+export function lastCode(email: string, kind?: string): string {
+  const m = devOutbox().find(x => x.to.toLowerCase() === email.toLowerCase() && (!kind || x.kind === kind));
+  const code = m?.text.match(/Código: (\d{6})/)?.[1];
+  if (!code) throw new Error(`nenhum código enviado para ${email}`);
+  return code;
+}
 
 let app: FastifyInstance | null = null;
 
@@ -33,8 +42,10 @@ export interface Company { tenantId: string; token: string; email: string; refre
 export async function signup(planKey = 'basico', name = `Empresa ${uniq()}`): Promise<Company> {
   const a = await getApp();
   const email = `dono-${uniq()}@teste.dev`;
-  const res = await a.inject({ method: 'POST', url: '/api/auth/signup', payload: { companyName: name, name: 'Dono', email, password: PASSWORD, planKey } });
-  if (res.statusCode !== 201) throw new Error(`signup falhou: ${res.body}`);
+  const start = await a.inject({ method: 'POST', url: '/api/auth/signup', payload: { companyName: name, name: 'Dono', email, password: PASSWORD, planKey } });
+  if (start.statusCode !== 202) throw new Error(`signup falhou: ${start.body}`);
+  const res = await a.inject({ method: 'POST', url: '/api/auth/signup/verify', payload: { challengeId: start.json().challengeId, code: lastCode(email) } });
+  if (res.statusCode !== 201) throw new Error(`verificação do cadastro falhou: ${res.body}`);
   const body = res.json();
   return { tenantId: body.tenantId, token: body.accessToken, email, refresh: cookieFrom(res, 'rt')! };
 }

@@ -1,13 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { loginSchema, passwordSchema, signupSchema } from '@plataforma/shared';
+import { loginSchema, passwordSchema } from '@plataforma/shared';
 import { withSystem } from '../db/pool.js';
 import { AppError, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/crypto.js';
 import { audit } from '../lib/audit.js';
-import { createTenant } from '../services/tenants.js';
 import { effectivePlan } from '../services/limits.js';
-import { invalidateAuthCache, loginTenant, refreshSession, revokeByRefresh } from '../services/auth.js';
+import { invalidateAuthCache, loginTenant, refreshSession, revokeByRefresh, revokeTrustedDevices } from '../services/auth.js';
+import { TRUST_COOKIE } from './auth-email.js';
+import { templates } from '../lib/email.js';
+import { notify } from '../services/email-codes.js';
 import { signAccessToken } from '../lib/tokens.js';
 import { randomToken, sha256 } from '../lib/crypto.js';
 import { config } from '../config.js';
@@ -25,26 +27,16 @@ export async function authRoutes(app: FastifyInstance) {
     return { plans: rows.map(p => ({ ...p, priceCents: p.price_cents, billingInterval: p.billing_interval, trialDays: p.trial_days })) };
   });
 
-  app.post('/api/auth/signup', { config: { rateLimit: { max: 5, timeWindow: '1 hour' } } }, async (req, reply) => {
-    const input = parse(signupSchema, req.body);
-    const info = clientInfo(req);
-    const { tenant, userId } = await withSystem(async db => {
-      const created = await createTenant(db, {
-        companyName: input.companyName, adminName: input.name, adminEmail: input.email, adminPassword: input.password,
-        planKey: input.planKey, publicSignup: true, actor: { userId: null, kind: 'user', ...info },
-      });
-      return created;
-    });
-    const result = await loginTenant(input.email, input.password, tenant.id, info);
-    if (result.kind !== 'ok') throw new AppError(500, 'signup_login_failed', 'Conta criada, mas o login automático falhou. Entre manualmente.');
-    setRefreshCookie(reply, 'tenant', result.refreshToken);
-    return reply.code(201).send({ accessToken: result.accessToken, tenantId: tenant.id, userId });
-  });
+  // Cadastro (com verificação por e-mail): ver routes/auth-email.ts.
 
   app.post('/api/auth/login', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     const input = parse(loginSchema, req.body);
-    const result = await loginTenant(input.email, input.password, input.tenantId, clientInfo(req));
+    const result = await loginTenant(input.email, input.password, input.tenantId, clientInfo(req), req.cookies[TRUST_COOKIE.name]);
     if (result.kind === 'choose_tenant') return { chooseTenant: true, tenants: result.tenants };
+    if (result.kind === 'code_required') {
+      const c = result.challenge;
+      return { codeRequired: true, challengeId: c.challengeId, email: c.emailMasked, expiresInSec: c.expiresInSec, resendInSec: c.resendInSec };
+    }
     if (result.kind !== 'ok') throw unauthorized();
     setRefreshCookie(reply, 'tenant', result.refreshToken);
     return { accessToken: result.accessToken, tenantId: result.tenantId, mustChangePassword: result.mustChangePassword };
@@ -162,8 +154,10 @@ export async function authRoutes(app: FastifyInstance) {
         `UPDATE sessions SET revoked_at = now(), revoked_reason = 'password_changed' WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`,
         [auth.userId, auth.sessionId],
       );
+      await revokeTrustedDevices(db, auth.userId);
       await audit(db, { tenantId: auth.tenantId, actorUserId: auth.userId, actorKind: 'user', action: 'auth.password_changed', ...info });
-    });
+      return (await db.query('SELECT email FROM users WHERE id = $1', [auth.userId])).rows[0].email as string;
+    }).then(email => notify({ to: email, ...templates.passwordChanged(new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), info.ip) }));
     invalidateAuthCache();
     return { ok: true };
   });

@@ -1,6 +1,8 @@
 import { authenticator } from 'otplib';
 import { isPermission, type Permission } from '@plataforma/shared';
-import { config } from '../config.js';
+import { authFlags, config } from '../config.js';
+import { templates, type EmailMessage } from '../lib/email.js';
+import { checkCode, deliver, issueCode, notify, type Challenge } from './email-codes.js';
 import { withSystem, type Db } from '../db/pool.js';
 import { AppError, unauthorized } from '../lib/errors.js';
 import { burnPasswordCheck, decryptSecret, randomToken, sha256, verifyPassword } from '../lib/crypto.js';
@@ -15,36 +17,67 @@ const REFRESH_GRACE_MS = 20_000;
 export interface TenantChoice { id: string; name: string; slug: string; status: string }
 
 export type LoginResult =
-  | { kind: 'ok'; accessToken: string; refreshToken: string; tenantId: string | null; mustChangePassword: boolean }
+  | { kind: 'ok'; accessToken: string; refreshToken: string; tenantId: string | null; mustChangePassword: boolean; trustToken?: string }
   | { kind: 'choose_tenant'; tenants: TenantChoice[] }
+  | { kind: 'code_required'; challenge: Challenge }
   | { kind: 'totp_required' };
 
 function invalidCredentials() {
   return new AppError(401, 'invalid_credentials', 'E-mail ou senha incorretos.');
 }
+const tooManyAttempts = () => new AppError(429, 'account_locked', 'Muitas tentativas. Tente novamente em alguns minutos.');
+
+/**
+ * Registra uma tentativa errada (senha ou código 2FA). F-11: o bloqueio rápido vale para
+ * e-mail + IP (um atacante não tranca a conta da vítima de outra rede); um limite bem mais
+ * alto por conta inteira segura ataques distribuídos e avisa a pessoa por e-mail.
+ */
+async function recordFailure(db: Db, email: string, userId: string | null, info: ClientInfo, notes: EmailMessage[]) {
+  await db.query('INSERT INTO auth_failures (email, ip) VALUES ($1, $2)', [email, info.ip]);
+  if (!userId) return;
+  const total = (await db.query(
+    `SELECT count(*)::int AS n FROM auth_failures WHERE email = $1 AND created_at > now() - make_interval(mins => $2)`, [email, config.lockMinutes],
+  )).rows[0].n;
+  const lock = total >= config.lockAccountFails;
+  await db.query(
+    `UPDATE users SET failed_logins = failed_logins + 1 ${lock ? `, locked_until = now() + make_interval(mins => ${config.lockMinutes})` : ''} WHERE id = $1`, [userId],
+  );
+  await audit(db, { tenantId: null, actorUserId: userId, actorKind: 'user', action: lock ? 'auth.locked' : 'auth.failed', ip: info.ip, userAgent: info.userAgent });
+  if (lock) notes.push({ to: email, ...templates.accountLocked(config.lockMinutes) });
+}
+
+async function ipLocked(db: Db, email: string, ip: string | null): Promise<boolean> {
+  const n = (await db.query(
+    `SELECT count(*)::int AS n FROM auth_failures WHERE email = $1 AND ip IS NOT DISTINCT FROM $2 AND created_at > now() - make_interval(mins => $3)`,
+    [email, ip, config.lockMinutes],
+  )).rows[0].n;
+  return n >= config.lockPerIpFails;
+}
 
 /** Confere senha e bloqueio. Registra a tentativa errada mesmo quando a resposta é erro. */
-async function checkPassword(db: Db, email: string, password: string, info: ClientInfo) {
+async function checkPassword(db: Db, email: string, password: string, info: ClientInfo, notes: EmailMessage[]) {
+  email = email.toLowerCase();
+  if (await ipLocked(db, email, info.ip)) { await burnPasswordCheck(password); return { error: tooManyAttempts() }; }
   const user = (await db.query('SELECT * FROM users WHERE email = $1 FOR UPDATE', [email])).rows[0];
-  if (!user) { await burnPasswordCheck(password); return { error: invalidCredentials() }; }
+  if (!user) { await burnPasswordCheck(password); await recordFailure(db, email, null, info, notes); return { error: invalidCredentials() }; }
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return { error: new AppError(429, 'account_locked', 'Muitas tentativas. Tente novamente em alguns minutos.') };
+    await burnPasswordCheck(password);
+    return { error: tooManyAttempts() };
   }
   if (!(await verifyPassword(user.password_hash, password))) {
-    const failed = user.failed_logins + 1;
-    const lock = failed >= config.maxFailedLogins;
-    await db.query(
-      `UPDATE users SET failed_logins = $2, locked_until = ${lock ? `now() + make_interval(mins => ${config.lockMinutes})` : 'locked_until'} WHERE id = $1`,
-      [user.id, lock ? 0 : failed],
-    );
-    await audit(db, { tenantId: null, actorUserId: user.id, actorKind: 'user', action: lock ? 'auth.locked' : 'auth.failed', ip: info.ip, userAgent: info.userAgent });
+    await recordFailure(db, email, user.id, info, notes);
     return { error: invalidCredentials() };
   }
   if (user.disabled) return { error: new AppError(403, 'user_disabled', 'Este acesso foi desativado.') };
   return { user };
 }
 
-async function createSession(db: Db, userId: string, tenantId: string | null, info: ClientInfo) {
+async function clearFailures(db: Db, userId: string, email: string, ip: string | null) {
+  await db.query('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [userId]);
+  await db.query('DELETE FROM auth_failures WHERE email = $1 AND ip IS NOT DISTINCT FROM $2', [email.toLowerCase(), ip]);
+}
+
+export async function createSession(db: Db, userId: string, tenantId: string | null, info: ClientInfo) {
   const refreshToken = randomToken();
   const kind = tenantId ? 'tenant' : 'platform';
   const s = (await db.query(
@@ -67,7 +100,7 @@ async function activeMemberships(db: Db, userId: string) {
   )).rows;
 }
 
-function assertTenantUsable(t: { status: string; sub_status: string | null }) {
+export function assertTenantUsable(t: { status: string; sub_status: string | null }) {
   if (t.status === 'suspended') throw new AppError(403, 'tenant_suspended', 'O acesso desta empresa está suspenso. Fale com o suporte.');
   if (t.status !== 'active') throw new AppError(403, 'tenant_inactive', 'Esta empresa não está mais ativa.');
   if (!t.sub_status || BLOCKED_SUB.has(t.sub_status)) {
@@ -75,9 +108,36 @@ function assertTenantUsable(t: { status: string; sub_status: string | null }) {
   }
 }
 
-export async function loginTenant(email: string, password: string, tenantId: string | undefined, info: ClientInfo): Promise<LoginResult> {
+// ------------------------------------------------------------------ dispositivo confiável
+async function isTrustedDevice(db: Db, userId: string, token: string | undefined): Promise<boolean> {
+  if (!token || config.trustedDeviceDays === 0) return false;
+  const r = await db.query(
+    `UPDATE trusted_devices SET last_used_at = now() WHERE token_hash = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now() RETURNING id`,
+    [sha256(token), userId],
+  );
+  return !!r.rowCount;
+}
+
+async function createTrustedDevice(db: Db, userId: string, info: ClientInfo): Promise<string> {
+  const token = randomToken();
+  await db.query(
+    `INSERT INTO trusted_devices (user_id, token_hash, ip, user_agent, expires_at) VALUES ($1,$2,$3,$4, now() + make_interval(days => $5))`,
+    [userId, sha256(token), info.ip, info.userAgent?.slice(0, 300) ?? null, config.trustedDeviceDays],
+  );
+  return token;
+}
+
+export async function revokeTrustedDevices(db: Db, userId: string): Promise<void> {
+  await db.query('UPDATE trusted_devices SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+}
+
+function sendNotes(notes: EmailMessage[]) { for (const n of notes) notify(n); }
+
+export async function loginTenant(email: string, password: string, tenantId: string | undefined, info: ClientInfo, trustToken?: string): Promise<LoginResult> {
+  const notes: EmailMessage[] = [];
+  const mail: { id: string; msg: EmailMessage }[] = [];
   const outcome = await withSystem(async db => {
-    const { user, error } = await checkPassword(db, email, password, info);
+    const { user, error } = await checkPassword(db, email, password, info, notes);
     if (error) return { error };
     const list = await activeMemberships(db, user.id);
     if (!list.length) return { error: new AppError(403, 'no_membership', 'Seu acesso não está ativo em nenhuma empresa.') };
@@ -87,20 +147,53 @@ export async function loginTenant(email: string, password: string, tenantId: str
       return { result: { kind: 'choose_tenant', tenants: list.map(t => ({ id: t.tenant_id, name: t.name, slug: t.slug, status: t.status })) } as LoginResult };
     }
     try { assertTenantUsable(chosen); } catch (err) { return { error: err as AppError }; }
-    await db.query('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [user.id]);
+    await clearFailures(db, user.id, user.email, info.ip);
+    // Senha certa: em dispositivo novo, pede o código enviado por e-mail.
+    if (authFlags.loginEmailCode && !(await isTrustedDevice(db, user.id, trustToken))) {
+      const r = await issueCode(db, { purpose: 'login', email: user.email, userId: user.id, payload: { tenantId: chosen.tenant_id }, info });
+      if ('error' in r) return { error: r.error };
+      mail.push({ id: r.challenge.challengeId, msg: { to: user.email, ...templates.loginCode(r.code, config.codes.ttlMin, chosen.name, info.ip) } });
+      await audit(db, { tenantId: chosen.tenant_id, actorUserId: user.id, actorKind: 'user', action: 'auth.login_code_sent', ip: info.ip, userAgent: info.userAgent });
+      return { result: { kind: 'code_required', challenge: r.challenge } as LoginResult };
+    }
     const s = await createSession(db, user.id, chosen.tenant_id, info);
-    await audit(db, { tenantId: chosen.tenant_id, actorUserId: user.id, actorKind: 'user', action: 'auth.login', targetType: 'session', targetId: s.sessionId, ip: info.ip, userAgent: info.userAgent });
+    await audit(db, { tenantId: chosen.tenant_id, actorUserId: user.id, actorKind: 'user', action: 'auth.login', targetType: 'session', targetId: s.sessionId, ip: info.ip, userAgent: info.userAgent, metadata: { trustedDevice: authFlags.loginEmailCode } });
     return { result: { kind: 'ok', accessToken: s.accessToken, refreshToken: s.refreshToken, tenantId: chosen.tenant_id, mustChangePassword: user.must_change_password } as LoginResult };
+  });
+  sendNotes(notes);
+  if ('error' in outcome && outcome.error) throw outcome.error;
+  for (const m of mail) await deliver(m.id, m.msg);
+  return outcome.result!;
+}
+
+/** 2ª etapa do login: código do e-mail. Opcionalmente marca o dispositivo como confiável. */
+export async function completeLoginCode(challengeId: string, code: string, trust: boolean, info: ClientInfo): Promise<LoginResult> {
+  const outcome = await withSystem(async db => {
+    const c = await checkCode(db, challengeId, 'login', code);
+    if ('error' in c) return { error: c.error };
+    const userId = c.row.user_id!;
+    const tenantId = c.row.payload.tenantId as string;
+    const user = (await db.query('SELECT * FROM users WHERE id = $1', [userId])).rows[0];
+    if (!user || user.disabled) return { error: new AppError(403, 'user_disabled', 'Este acesso foi desativado.') };
+    const chosen = (await activeMemberships(db, userId)).find(t => t.tenant_id === tenantId);
+    if (!chosen) return { error: new AppError(403, 'no_membership', 'Seu acesso não está ativo nesta empresa.') };
+    try { assertTenantUsable(chosen); } catch (err) { return { error: err as AppError }; }
+    await db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [userId]);
+    const s = await createSession(db, userId, tenantId, info);
+    const trustToken = trust && config.trustedDeviceDays > 0 ? await createTrustedDevice(db, userId, info) : undefined;
+    await audit(db, { tenantId, actorUserId: userId, actorKind: 'user', action: 'auth.login', targetType: 'session', targetId: s.sessionId, ip: info.ip, userAgent: info.userAgent, metadata: { emailCode: true, trustedDevice: !!trustToken } });
+    return { result: { kind: 'ok', accessToken: s.accessToken, refreshToken: s.refreshToken, tenantId, mustChangePassword: user.must_change_password, trustToken } as LoginResult };
   });
   if ('error' in outcome && outcome.error) throw outcome.error;
   return outcome.result!;
 }
 
 export async function loginPlatform(email: string, password: string, totp: string | undefined, info: ClientInfo): Promise<LoginResult> {
+  const notes: EmailMessage[] = [];
   const outcome = await withSystem(async db => {
-    const { user, error } = await checkPassword(db, email, password, info);
+    const { user, error } = await checkPassword(db, email, password, info, notes);
     if (error) return { error };
-    const admin = (await db.query('SELECT * FROM platform_admins WHERE user_id = $1', [user.id])).rows[0];
+    const admin = (await db.query('SELECT * FROM platform_admins WHERE user_id = $1 FOR UPDATE', [user.id])).rows[0];
     if (!admin) {
       await audit(db, { tenantId: null, actorUserId: user.id, actorKind: 'platform', action: 'platform.auth.denied', ip: info.ip, userAgent: info.userAgent });
       return { error: invalidCredentials() };
@@ -108,13 +201,22 @@ export async function loginPlatform(email: string, password: string, totp: strin
     if (admin.totp_enabled) {
       if (!totp) return { result: { kind: 'totp_required' } as LoginResult };
       const secret = decryptSecret(admin.totp_secret_enc, `totp:${user.id}`);
-      if (!authenticator.verify({ token: totp, secret })) return { error: new AppError(401, 'invalid_totp', 'Código de verificação incorreto.') };
+      // F-08: código errado conta como tentativa falha; o mesmo código não vale duas vezes.
+      const delta = /^\d{6}$/.test(totp) ? authenticator.checkDelta(totp, secret) : null;
+      const step = delta === null ? null : Math.floor(Date.now() / 1000 / (authenticator.options.step ?? 30)) + delta;
+      if (step === null || (admin.totp_last_step !== null && step <= Number(admin.totp_last_step))) {
+        await recordFailure(db, user.email, user.id, info, notes);
+        await audit(db, { tenantId: null, actorUserId: user.id, actorKind: 'platform', action: step === null ? 'platform.auth.totp_failed' : 'platform.auth.totp_replay', ip: info.ip, userAgent: info.userAgent });
+        return { error: new AppError(401, 'invalid_totp', 'Código de verificação incorreto.') };
+      }
+      await db.query('UPDATE platform_admins SET totp_last_step = $2 WHERE user_id = $1', [user.id, step]);
     }
-    await db.query('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [user.id]);
+    await clearFailures(db, user.id, user.email, info.ip);
     const s = await createSession(db, user.id, null, info);
     await audit(db, { tenantId: null, actorUserId: user.id, actorKind: 'platform', action: 'platform.auth.login', targetType: 'session', targetId: s.sessionId, ip: info.ip, userAgent: info.userAgent });
     return { result: { kind: 'ok', accessToken: s.accessToken, refreshToken: s.refreshToken, tenantId: null, mustChangePassword: user.must_change_password } as LoginResult };
   });
+  sendNotes(notes);
   if ('error' in outcome && outcome.error) throw outcome.error;
   return outcome.result!;
 }

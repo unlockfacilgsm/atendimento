@@ -1,3 +1,4 @@
+import { devOutbox } from '../src/lib/email.js';
 import { describe, expect, it } from 'vitest';
 import { withSystem } from '../src/db/pool.js';
 import { sha256 } from '../src/lib/crypto.js';
@@ -20,8 +21,14 @@ describe('cadastro e login', () => {
   it('cadastro recusa e-mail já usado e senha fraca', async () => {
     const c = await signup();
     const app = await getApp();
+    await withSystem(db => db.query(`UPDATE email_codes SET created_at = created_at - interval '2 minutes' WHERE email = $1`, [c.email]));
     const dup = await app.inject({ method: 'POST', url: '/api/auth/signup', payload: { companyName: 'Outra', name: 'Xavier', email: c.email, password: PASSWORD, planKey: 'basico' } });
-    expect(dup.statusCode).toBe(409);
+    // F-11: resposta neutra (não revela que o e-mail tem conta); o dono do e-mail recebe um aviso.
+    expect(dup.statusCode).toBe(202);
+    expect(Object.keys(dup.json()).sort()).toEqual(['challengeId', 'email', 'expiresInSec', 'resendInSec', 'verificationRequired']);
+    expect(devOutbox()[0]).toMatchObject({ to: c.email, kind: 'signup_existing' });
+    const hijack = await app.inject({ method: 'POST', url: '/api/auth/signup/verify', payload: { challengeId: dup.json().challengeId, code: '000000' } });
+    expect(hijack.statusCode).toBe(400);
     const weak = await app.inject({ method: 'POST', url: '/api/auth/signup', payload: { companyName: 'Outra', name: 'Xavier', email: `a-${uniq()}@t.dev`, password: '123', planKey: 'basico' } });
     expect(weak.statusCode).toBe(400);
     const hiddenPlan = await app.inject({ method: 'POST', url: '/api/auth/signup', payload: { companyName: 'Outra', name: 'Xavier', email: `b-${uniq()}@t.dev`, password: PASSWORD, planKey: 'personalizado' } });

@@ -10,6 +10,8 @@ import { config } from './config.js';
 import { redis } from './lib/redis.js';
 import { AppError } from './lib/errors.js';
 import { appPool } from './db/pool.js';
+import { authEmailRoutes } from './routes/auth-email.js';
+import { inviteRoutes } from './routes/invites.js';
 import { authRoutes } from './routes/auth.js';
 import { teamRoutes } from './routes/team.js';
 import { tenantAdminRoutes } from './routes/tenant-admin.js';
@@ -105,6 +107,8 @@ export async function buildApp() {
   });
 
   await app.register(authRoutes);
+  await app.register(authEmailRoutes);
+  await app.register(inviteRoutes);
   await app.register(teamRoutes);
   await app.register(tenantAdminRoutes);
   await app.register(platformRoutes);
