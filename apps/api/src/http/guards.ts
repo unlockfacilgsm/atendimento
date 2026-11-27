@@ -78,6 +78,7 @@ export function parse<S extends ZodType>(schema: S, data: unknown): output<S> {
   const r = schema.safeParse(data);
   if (!r.success) {
     const first = r.error.issues[0];
+    // Mensagem em português (F-14); os nomes dos campos vão em `details` para quem usa a API.
     throw badRequest(first?.message ?? 'Dados inválidos.', r.error.flatten());
   }
   return r.data;

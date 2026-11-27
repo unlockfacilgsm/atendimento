@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// F-14: mensagens de validação padrão em português (as personalizadas continuam valendo).
+z.config(z.locales.ptBR());
+
 export const emailSchema = z.string().trim().toLowerCase().email('E-mail inválido').max(200);
 export const passwordSchema = z.string()
   .min(10, 'A senha precisa ter pelo menos 10 caracteres')
