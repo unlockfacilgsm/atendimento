@@ -1,3 +1,4 @@
+import { emitConversationEvent, emitWebhook, messagePayload } from './webhooks.js';
 import {
   DEFAULT_ATTENDANCE, DEFAULT_TENANT_SETTINGS, firstName, isOpenAt, renderTemplate, timeValues,
   type AttendanceSettings, type BusinessHours, type Permission,
@@ -119,6 +120,7 @@ export async function queueSystemMessage(
     await enqueueSend(connectionId, tenantId, m.id);
   });
   after.push(() => publishMessageById(db, tenantId, m.id, conv.id));
+  await emitWebhook(db, tenantId, 'message.sent', () => messagePayload(db, m.id));
   return m.id as string;
 }
 
@@ -149,6 +151,7 @@ export async function addEvent(db: Db, tenantId: string, conversationId: string,
     'INSERT INTO conversation_events (tenant_id, conversation_id, type, actor_user_id, data) VALUES ($1,$2,$3,$4,$5)',
     [tenantId, conversationId, type, actorUserId, JSON.stringify(data)],
   );
+  await emitConversationEvent(db, tenantId, conversationId, type, data);
 }
 
 // ============================================================ distribuição

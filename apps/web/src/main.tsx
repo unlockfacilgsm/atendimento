@@ -26,6 +26,8 @@ import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
 import { AiPage } from './pages/app/ai/AiPage';
 import { CampaignsPage } from './pages/app/campaigns/CampaignsPage';
 import { SchedulesPage } from './pages/app/campaigns/SchedulesPage';
+import { ReportsPage } from './pages/app/reports/ReportsPage';
+import { IntegrationsPage } from './pages/app/integrations/IntegrationsPage';
 import { PlatformApp } from './pages/platform/PlatformApp';
 
 applyTheme();
@@ -68,6 +70,8 @@ function TenantRoutes() {
         {can('ai.manage') && <Route path="ia" element={<AiPage />} />}
         {can('campaigns.create') && <Route path="campanhas" element={<CampaignsPage />} />}
         {can('conversations.reply') && <Route path="agendamentos" element={<SchedulesPage />} />}
+        {can('reports.view') && <Route path="relatorios" element={<ReportsPage />} />}
+        {can('integrations.manage') && <Route path="integracoes" element={<IntegrationsPage />} />}
         <Route path="configuracoes" element={<SettingsPage />} />
         {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -23,6 +23,10 @@ import { crmRoutes } from './routes/crm.js';
 import { chatbotRoutes } from './routes/chatbots.js';
 import { aiRoutes } from './routes/ai.js';
 import { campaignRoutes } from './routes/campaigns.js';
+import { integrationRoutes } from './routes/integrations.js';
+import { publicApiRoutes } from './routes/public-api.js';
+import { reportRoutes } from './routes/reports.js';
+import { openApiDocument } from './routes/openapi.js';
 import { attachRealtime } from './http/realtime.js';
 
 export async function buildApp() {
@@ -51,13 +55,10 @@ export async function buildApp() {
     errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, error: 'rate_limited', message: `Muitas requisições. Tente de novo em ${Math.ceil(ctx.ttl / 1000)} s.` }),
   });
 
-  await app.register(swagger, {
-    openapi: {
-      info: { title: 'Plataforma — API', version: '0.1.0', description: 'API da plataforma de atendimento. Autenticação: Bearer.' },
-      components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
-    },
-  });
-  if (!config.isProd) await app.register(swaggerUi, { routePrefix: '/api/docs' });
+  // Documentação pública: só a API v1 (as rotas internas do painel não são contrato para terceiros).
+  await app.register(swagger, { mode: 'static', specification: { document: openApiDocument as never } });
+  await app.register(swaggerUi, { routePrefix: '/api/v1/docs', uiConfig: { docExpansion: 'list', deepLinking: true } });
+  app.get('/api/v1/openapi.json', async () => openApiDocument);
 
   app.setErrorHandler((err: FastifyError | AppError, req, reply) => {
     if (err instanceof AppError) {
@@ -95,6 +96,9 @@ export async function buildApp() {
   await app.register(chatbotRoutes);
   await app.register(aiRoutes);
   await app.register(campaignRoutes);
+  await app.register(reportRoutes);
+  await app.register(integrationRoutes);
+  await app.register(publicApiRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });

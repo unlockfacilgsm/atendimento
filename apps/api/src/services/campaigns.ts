@@ -3,6 +3,8 @@ import { withSystem, type Db } from '../db/pool.js';
 import { AppError } from '../lib/errors.js';
 import { addEvent, queueSystemMessage, runAfterCommit, templateValues, tenantAttendance, type AfterCommit } from './attendance.js';
 import { assertLimit } from './limits.js';
+import { contactPayload } from './crm.js';
+import { emitWebhook } from './webhooks.js';
 
 // Campanhas, mensagens agendadas e acompanhamentos automáticos.
 // O envio real passa pela mesma fila por número do WhatsApp (uma mensagem por vez por número),
@@ -112,6 +114,7 @@ async function stepCampaign(db: Db, c: any, after: AfterCommit): Promise<void> {
   )).rows[0];
   if (!rcp) {
     await db.query(`UPDATE campaigns SET status = 'completed', finished_at = now(), next_send_at = NULL, pause_reason = NULL WHERE id = $1`, [c.id]);
+    await emitWebhook(db, c.tenant_id, 'campaign.completed', async () => ({ campaign: { id: c.id, name: c.name }, stats: await campaignStats(db, c.id) }));
     return;
   }
   if (rcp.opt_out || !rcp.phone) {
@@ -192,6 +195,7 @@ export async function handleOptOutKeyword(db: Db, tenantId: string, conv: { id: 
   if (back && !gotCampaign) return false;
   await db.query('UPDATE contacts SET opt_out = $2, opt_out_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE id = $1', [conv.contact_id, out]);
   await db.query('INSERT INTO contact_events (tenant_id, contact_id, type, data) VALUES ($1,$2,$3,$4)', [tenantId, conv.contact_id, out ? 'opt_out' : 'opt_in', JSON.stringify({ via: 'whatsapp', text })]);
+  if (out) await emitWebhook(db, tenantId, 'contact.opted_out', async () => ({ ...(await contactPayload(db, conv.contact_id)), via: 'whatsapp' }));
   await addEvent(db, tenantId, conv.id, out ? 'opt_out' : 'opt_in', null, {});
   if (gotCampaign) {
     await queueSystemMessage(db, tenantId, conv, out

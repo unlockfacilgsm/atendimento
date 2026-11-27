@@ -266,16 +266,16 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
 }
 
 // Senha mostrada uma única vez (funcionário novo / redefinição).
-export function SecretReveal({ label, value }: { label: string; value: string }) {
+export function SecretReveal({ label, value, note = 'Ela não será mostrada de novo. A pessoa troca a senha no primeiro acesso.' }: { label: string; value: string; note?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="rounded-lg border border-border bg-surface-2 p-3">
       <p className="text-xs text-muted">{label}</p>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <code className="font-mono text-[15px] font-semibold text-text">{value}</code>
+        <code className="min-w-0 break-all font-mono text-[15px] font-semibold text-text">{value}</code>
         <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard?.writeText(value).then(() => setCopied(true)); }}>{copied ? 'Copiada' : 'Copiar'}</Button>
       </div>
-      <p className="mt-2 text-xs text-warning">Ela não será mostrada de novo. A pessoa troca a senha no primeiro acesso.</p>
+      <p className="mt-2 text-xs text-warning">{note}</p>
     </div>
   );
 }

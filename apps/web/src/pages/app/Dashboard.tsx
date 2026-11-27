@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { SUB_STATUS, fmtDate } from '../../lib/format';
 import { Badge, Card, CardHeader, PageHeader } from '../../components/ui';
+import { duration, localDay, type Overview } from './reports/ReportsPage';
 
 interface Step { done: boolean | null; title: string; description: string; to?: string; icon: typeof Palette; phase?: number }
 
@@ -19,6 +20,11 @@ export function DashboardPage() {
     queryKey: ['wa-status'], enabled: can('conversations.view'),
     queryFn: () => api.get<{ connections: { status: string }[] }>('/api/whatsapp/status'),
   });
+  const today = localDay();
+  const ov = useQuery({
+    queryKey: ['report-overview-today', today], enabled: can('reports.view'), refetchInterval: 30_000,
+    queryFn: () => api.get<Overview>(`/api/reports/overview?from=${today}&to=${today}`),
+  });
   if (!me) return null;
   const activeMembers = members.data?.members.filter(m => m.status === 'active').length;
   const s = me.tenant.settings;
@@ -29,7 +35,7 @@ export function DashboardPage() {
     { done: customized, title: 'Personalize a empresa', description: 'Logotipo, cor e fuso horário.', to: '/configuracoes', icon: Palette },
     { done: activeMembers === undefined ? null : activeMembers > 1, title: 'Adicione sua equipe', description: 'Funcionários com papéis e permissões.', to: '/equipe', icon: UsersRound },
     { done: wa.data ? wa.data.connections.some(c => c.status === 'connected') : null, title: 'Conecte o WhatsApp', description: 'Número próprio da empresa, por QR Code.', to: '/configuracoes?aba=whatsapp', icon: Smartphone },
-    { done: null, title: 'Crie departamentos e o primeiro robô', description: 'Distribuição automática e fluxo de boas-vindas.', icon: Workflow, phase: 4 },
+    { done: null, title: 'Crie departamentos e o primeiro robô', description: 'Distribuição automática e fluxo de boas-vindas.', to: '/chatbots', icon: Workflow },
   ];
 
   return (
@@ -52,9 +58,17 @@ export function DashboardPage() {
           <p className="mt-2 text-xs text-muted">{can('team.manage') ? 'funcionário(s) com acesso' : 'Visível para quem gerencia a equipe'}</p>
         </Card>
         <Card className="p-5">
-          <div className="flex items-center justify-between"><span className="text-[13px] text-muted">Atendimentos</span><Clock3 className="size-4 text-muted" /></div>
-          <p className="mt-2 text-lg font-semibold text-muted">Em breve</p>
-          <p className="mt-2 text-xs text-muted">Os indicadores de atendimento chegam com os Relatórios (Fase 9).</p>
+          <div className="flex items-center justify-between"><span className="text-[13px] text-muted">Atendimentos hoje</span><Clock3 className="size-4 text-muted" /></div>
+          {can('reports.view') ? (ov.data ? (<>
+            <p className="mt-2 text-lg font-semibold text-text">{ov.data.totals.created} nova(s) · {ov.data.totals.closed} finalizada(s)</p>
+            <p className="mt-2 text-xs text-muted">
+              <span className={ov.data.totals.waiting_now ? 'font-medium text-warning' : ''}>{ov.data.totals.waiting_now} aguardando agora</span>
+              {' · '}1ª resposta média {duration(ov.data.totals.avg_first_response_sec)}{' · '}<Link to="/relatorios" className="text-primary">relatórios</Link>
+            </p>
+          </>) : <p className="mt-2 text-lg font-semibold text-muted">…</p>) : (<>
+            <p className="mt-2 text-lg font-semibold text-muted">—</p>
+            <p className="mt-2 text-xs text-muted">Visível para quem vê relatórios.</p>
+          </>)}
         </Card>
       </div>
 

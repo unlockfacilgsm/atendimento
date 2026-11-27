@@ -1,3 +1,4 @@
+import { emitWebhook, messagePayload } from '../services/webhooks.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { config } from '../config.js';
@@ -93,6 +94,7 @@ async function queueOutgoing(db: Db, auth: TenantAuth, conv: any, p: { type: str
   );
   const connectionId = conv.connection_id as string;
   after.unshift(() => enqueueSend(connectionId, auth.tenantId, m.id));
+  await emitWebhook(db, auth.tenantId, 'message.sent', () => messagePayload(db, m.id));
   return m.id as string;
 }
 

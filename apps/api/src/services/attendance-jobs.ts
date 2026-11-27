@@ -3,6 +3,7 @@ import { autoCloseIdle, distributeWaiting, runAfterCommit, type AfterCommit } fr
 import { tickBotTimers } from './bot/runtime.js';
 import { runAiTick } from './ai/agent.js';
 import { tickCampaigns, tickFollowups, tickScheduled } from './campaigns.js';
+import { tickWebhooks } from './webhooks.js';
 
 // Tarefas periódicas do atendimento (rodam no worker, uma instância por vez via advisory lock):
 //  - distribuir conversas da fila quando alguém fica disponível/online;
@@ -45,5 +46,6 @@ export function startAttendanceJobs(log: (m: string) => void): () => void {
   const t5 = setInterval(guarded('campanhas', tickCampaigns), 2_000);
   const t6 = setInterval(guarded('agendadas', tickScheduled), 10_000);
   const t7 = setInterval(guarded('acompanhamento', tickFollowups), 60_000);
-  return () => { [t1, t2, t3, t4, t5, t6, t7].forEach(clearInterval); };
+  const t8 = setInterval(guarded('webhooks', tickWebhooks), 2_000);
+  return () => { [t1, t2, t3, t4, t5, t6, t7, t8].forEach(clearInterval); };
 }

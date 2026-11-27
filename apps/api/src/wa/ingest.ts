@@ -7,6 +7,8 @@ import { CONVERSATION_SELECT, MESSAGE_SELECT, conversationDto, messageDto, previ
 import { convMeta, routeToDepartment, runAfterCommit, tenantAttendance, type AfterCommit } from '../services/attendance.js';
 import { botOnInbound, pauseBotForHuman } from '../services/bot/runtime.js';
 import { handleOptOutKeyword } from '../services/campaigns.js';
+import { contactPayload } from '../services/crm.js';
+import { conversationPayload, emitWebhook, messagePayload } from '../services/webhooks.js';
 
 // Gravação do que chega do WhatsApp. Roda no worker com o papel de sistema,
 // então TODA consulta aqui filtra tenant_id explicitamente.
@@ -107,6 +109,9 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
         WHERE id = $1`, [conv.id, m.timestamp, previewOf(m.type, body, m.media?.filename), m.fromMe ? 'out' : 'in'],
     );
     await db.query('UPDATE contacts SET last_interaction_at = $2 WHERE id = $1', [contactId, m.timestamp]);
+    if (!contactBefore.rowCount) await emitWebhook(db, tenantId, 'contact.created', () => contactPayload(db, contactId));
+    if (conv.created) await emitWebhook(db, tenantId, 'conversation.created', () => conversationPayload(db, conv.id));
+    if (!m.fromMe) await emitWebhook(db, tenantId, 'message.received', () => messagePayload(db, ins.rows[0].id));
     if (!m.fromMe) {
       await db.query(
         `UPDATE conversations SET last_inbound_at = $2,

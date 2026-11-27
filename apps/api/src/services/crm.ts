@@ -1,3 +1,4 @@
+import { emitWebhook } from './webhooks.js';
 import { renderTemplate } from '@plataforma/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
@@ -34,6 +35,23 @@ export function contactDto(r: any) {
 export async function contactEvent(db: Db, tenantId: string, contactId: string, type: string, actorUserId: string | null, data: object = {}) {
   await db.query('INSERT INTO contact_events (tenant_id, contact_id, type, actor_user_id, data) VALUES ($1,$2,$3,$4,$5)',
     [tenantId, contactId, type, actorUserId, JSON.stringify(data)]);
+  if (type === 'created') await emitWebhook(db, tenantId, 'contact.created', () => contactPayload(db, contactId));
+}
+
+/** Formato do contato enviado nos webhooks e na API pública. */
+export async function contactPayload(db: Db, contactId: string) {
+  const c = (await db.query(
+    `SELECT c.id, c.name, c.push_name, c.last_name, c.phone, c.email, c.company, c.city, c.state, c.source, c.custom_fields, c.opt_out, c.owner_user_id, c.created_at,
+            COALESCE((SELECT array_agg(t.name ORDER BY t.name) FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id), '{}') AS tags
+       FROM contacts c WHERE c.id = $1`, [contactId],
+  )).rows[0];
+  if (!c) return null;
+  return {
+    contact: {
+      id: c.id, name: c.name ?? c.push_name, lastName: c.last_name, whatsappName: c.push_name, phone: c.phone, email: c.email, company: c.company, city: c.city, state: c.state,
+      source: c.source, customFields: c.custom_fields, tags: c.tags, optOut: c.opt_out, ownerUserId: c.owner_user_id, createdAt: c.created_at,
+    },
+  };
 }
 
 /** Valida e converte campos personalizados conforme o tipo definido pela empresa. */
@@ -152,6 +170,26 @@ export async function ensureDefaultPipeline(db: Db, tenantId: string): Promise<v
 export async function dealEvent(db: Db, tenantId: string, dealId: string, type: string, actorUserId: string | null, data: object = {}) {
   await db.query('INSERT INTO deal_events (tenant_id, deal_id, type, actor_user_id, data) VALUES ($1,$2,$3,$4,$5)',
     [tenantId, dealId, type, actorUserId, JSON.stringify(data)]);
+  const event = type === 'created' ? 'deal.created' : type === 'stage_changed' ? 'deal.stage_changed' : null;
+  if (event) await emitWebhook(db, tenantId, event, async () => ({ ...(await dealPayload(db, dealId)), details: data }));
+}
+
+/** Formato da oportunidade enviado nos webhooks e na API pública. */
+export async function dealPayload(db: Db, dealId: string) {
+  const d = (await db.query(
+    `SELECT d.id, d.title, d.value_cents, d.status, d.product, d.pipeline_id, p.name AS pipeline_name, d.stage_id, s.name AS stage_name, d.contact_id,
+            COALESCE(c.name, c.push_name) AS contact_name, c.phone, d.owner_user_id, d.created_at, d.closed_at
+       FROM deals d JOIN pipelines p ON p.id = d.pipeline_id JOIN pipeline_stages s ON s.id = d.stage_id JOIN contacts c ON c.id = d.contact_id WHERE d.id = $1`, [dealId],
+  )).rows[0];
+  if (!d) return null;
+  return {
+    deal: {
+      id: d.id, title: d.title, value: Number(d.value_cents) / 100, status: d.status, product: d.product,
+      pipeline: { id: d.pipeline_id, name: d.pipeline_name }, stage: { id: d.stage_id, name: d.stage_name }, ownerUserId: d.owner_user_id,
+      createdAt: d.created_at, closedAt: d.closed_at,
+    },
+    contact: { id: d.contact_id, name: d.contact_name, phone: d.phone },
+  };
 }
 
 /**

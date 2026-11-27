@@ -39,7 +39,7 @@ IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com Op
 ## Testes
 
 ```bash
-npm test   # 114 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 122 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
 Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,
