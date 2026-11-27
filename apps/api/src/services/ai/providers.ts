@@ -135,8 +135,9 @@ async function anthropic(cfg: ProviderConfig, req: ChatRequest): Promise<ChatRes
  */
 async function mock(_cfg: ProviderConfig, req: ChatRequest): Promise<ChatResult> {
   if (!config.aiMockAllowed) throw new ProviderError('O provedor de teste não pode ser usado em produção.');
-  const last = [...req.messages].reverse().find(m => m.role === 'user')?.content ?? '';
-  const raw = /<conhecimento>\n([\s\S]*?)\n<\/conhecimento>/.exec(req.system)?.[1]?.trim();
+  const lastTurn = [...req.messages].reverse().find(m => m.role === 'user')?.content ?? '';
+  const last = /<mensagem_do_cliente>\n([\s\S]*?)\n<\/mensagem_do_cliente>/.exec(lastTurn)?.[1] ?? lastTurn;
+  const raw = /<conhecimento>\n([\s\S]*?)\n<\/conhecimento>/.exec(lastTurn)?.[1]?.trim();
   const knowledge = raw && !raw.startsWith('(nenhuma') ? raw : null;
   let out: { reply: string; action: string; reason: string };
   if (/erro-teste/i.test(last)) throw new ProviderError('Falha simulada do provedor de teste.');
