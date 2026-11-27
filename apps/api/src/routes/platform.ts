@@ -89,10 +89,13 @@ export async function platformRoutes(app: FastifyInstance) {
     await withSystem(async db => {
       const row = (await db.query('SELECT totp_secret_enc FROM platform_admins WHERE user_id = $1 FOR UPDATE', [a.userId])).rows[0];
       if (!row?.totp_secret_enc) throw badRequest('Gere o QR Code primeiro.');
-      if (!authenticator.verify({ token: code, secret: decryptSecret(row.totp_secret_enc, `totp:${a.userId}`) })) {
+      const delta = authenticator.checkDelta(code, decryptSecret(row.totp_secret_enc, `totp:${a.userId}`));
+      if (delta === null) {
         throw new AppError(400, 'invalid_totp', 'Código incorreto. Confira o horário do celular e tente de novo.');
       }
-      await db.query('UPDATE platform_admins SET totp_enabled = true WHERE user_id = $1', [a.userId]);
+      // F-08: o código usado para ativar não pode ser reaproveitado no login.
+      const step = Math.floor(Date.now() / 1000 / (authenticator.options.step ?? 30)) + delta;
+      await db.query('UPDATE platform_admins SET totp_enabled = true, totp_last_step = $2 WHERE user_id = $1', [a.userId, step]);
       await audit(db, { tenantId: null, actorUserId: a.userId, actorKind: 'platform', action: 'platform.totp_enabled', ...clientInfo(req) });
     });
     invalidateAuthCache();
