@@ -9,6 +9,7 @@ import { audit } from '../lib/audit.js';
 import { assertLimit } from '../services/limits.js';
 import { invalidateAuthCache } from '../services/auth.js';
 import { clientInfo, parse, requireTenant, tdb } from '../http/guards.js';
+import { assertCanGrantRole, assertCanManageMember, denyAccessChange, isAdminActor, missingPermissions } from '../services/team-guard.js';
 
 const permList = z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])).max(ALL_PERMISSIONS.length);
 const idParam = z.object({ id: z.string().uuid() });
@@ -54,8 +55,9 @@ export async function teamRoutes(app: FastifyInstance) {
     const info = clientInfo(req);
     const out = await tdb(req, async (db, auth) => {
       await assertLimit(db, auth.tenantId, 'users');
-      const role = (await db.query('SELECT id, key FROM roles WHERE id = $1', [body.roleId])).rows[0];
+      const role = (await db.query('SELECT id, key, permissions FROM roles WHERE id = $1', [body.roleId])).rows[0];
       if (!role) throw badRequest('Papel inválido.');
+      await assertCanGrantRole(db, auth, info, role, [], null, 'member_add');
       const password = body.password ?? temporaryPassword();
       const u = (await db.query('SELECT * FROM find_or_create_user($1, $2, $3)', [body.email, body.name, await hashPassword(password)])).rows[0];
       const exists = (await db.query('SELECT 1 FROM memberships WHERE user_id = $1', [u.user_id])).rowCount;
@@ -86,13 +88,18 @@ export async function teamRoutes(app: FastifyInstance) {
     const info = clientInfo(req);
     const result = await tdb(req, async (db, auth) => {
       const m = await loadMember(db, id);
-      if (m.is_owner && !auth.isOwner) throw forbidden('Só o proprietário da conta pode alterar o próprio acesso.');
-      if (m.user_id === auth.userId && body.status === 'disabled') throw badRequest('Você não pode desativar o próprio acesso.');
+      // Regras de concessão (F-01): nunca o próprio acesso, proprietário/admins protegidos, nada acima do ator.
+      await assertCanManageMember(db, auth, info, m, 'member_update');
       let newRoleKey = m.role_key;
+      let newRole: { id: string; key: string; permissions: string[] } | null = null;
       if (body.roleId) {
-        const role = (await db.query('SELECT id, key FROM roles WHERE id = $1', [body.roleId])).rows[0];
-        if (!role) throw badRequest('Papel inválido.');
-        newRoleKey = role.key;
+        newRole = (await db.query('SELECT id, key, permissions FROM roles WHERE id = $1', [body.roleId])).rows[0];
+        if (!newRole) throw badRequest('Papel inválido.');
+        newRoleKey = newRole.key;
+      }
+      if (newRole || body.extraPermissions) {
+        const roleForGrant = newRole ?? { id: m.role_id, key: m.role_key };
+        await assertCanGrantRole(db, auth, info, roleForGrant, body.extraPermissions ?? m.extra_permissions ?? [], id, 'member_update');
       }
       if (m.is_owner && newRoleKey !== 'admin') throw badRequest('O proprietário da conta precisa continuar Administrador.');
       const losesAdmin = m.role_key === 'admin' && m.status === 'active' && (newRoleKey !== 'admin' || body.status === 'disabled');
@@ -124,6 +131,7 @@ export async function teamRoutes(app: FastifyInstance) {
     const out = await tdb(req, async (db, auth) => {
       const m = await loadMember(db, id);
       if (m.user_id === auth.userId) throw badRequest('Para trocar a sua senha, use "Minha conta".');
+      await assertCanManageMember(db, auth, info, m, 'password_reset');
       const password = temporaryPassword();
       const r = (await db.query('SELECT admin_reset_password($1, $2) AS r', [m.user_id, await hashPassword(password)])).rows[0].r;
       if (r === 'shared_identity') {
@@ -143,6 +151,7 @@ export async function teamRoutes(app: FastifyInstance) {
     const info = clientInfo(req);
     const out = await tdb(req, async (db, auth) => {
       const m = await loadMember(db, id);
+      if (m.user_id !== auth.userId) await assertCanManageMember(db, auth, info, m, 'sessions_revoke');
       const r = await db.query(
         `UPDATE sessions SET revoked_at = now(), revoked_reason = 'admin_disconnect' WHERE user_id = $1 AND revoked_at IS NULL`, [m.user_id],
       );
@@ -184,6 +193,8 @@ export async function teamRoutes(app: FastifyInstance) {
     const body = parse(roleBody, req.body);
     const info = clientInfo(req);
     const out = await tdb(req, async (db, auth) => {
+      const missing = missingPermissions(auth, body.permissions);
+      if (missing.length) await denyAccessChange(auth, info, 'role_create', null, `grant_more:${missing.join(',')}`, `Você não pode criar um papel com acessos que não tem (${missing.length} permissão(ões)).`);
       const r = (await db.query(
         `INSERT INTO roles (tenant_id, key, name, description, permissions) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
         [auth.tenantId, `custom_${randomToken(6).toLowerCase()}`, body.name, body.description, body.permissions],
@@ -202,6 +213,14 @@ export async function teamRoutes(app: FastifyInstance) {
       const role = (await db.query('SELECT * FROM roles WHERE id = $1', [id])).rows[0];
       if (!role) throw notFound('Papel não encontrado.');
       if (role.key === 'admin' && body.permissions) throw badRequest('As permissões do Administrador não podem ser alteradas.');
+      if (!isAdminActor(auth)) {
+        if (role.key === 'admin') await denyAccessChange(auth, info, 'role_update', id, 'admin_role', 'Só um Administrador pode alterar o papel de Administrador.');
+        if (role.key === auth.roleKey) await denyAccessChange(auth, info, 'role_update', id, 'own_role', 'Você não pode alterar o papel que você mesmo usa. Peça a um Administrador.');
+        // Quem não tem uma permissão não pode nem dá-la nem tirá-la de um papel.
+        const changed = body.permissions ? [...body.permissions.filter((p: string) => !role.permissions.includes(p)), ...role.permissions.filter((p: string) => !body.permissions!.includes(p as Permission))] : [];
+        const missing = missingPermissions(auth, changed);
+        if (missing.length) await denyAccessChange(auth, info, 'role_update', id, `grant_more:${missing.join(',')}`, `Você não pode mexer em acessos que não tem (${missing.length} permissão(ões)).`);
+      }
       await db.query(
         `UPDATE roles SET name = COALESCE($2, name), description = COALESCE($3, description), permissions = COALESCE($4, permissions) WHERE id = $1`,
         [id, body.name ?? null, body.description ?? null, body.permissions ?? null],
@@ -220,6 +239,10 @@ export async function teamRoutes(app: FastifyInstance) {
       const role = (await db.query('SELECT * FROM roles WHERE id = $1', [id])).rows[0];
       if (!role) throw notFound('Papel não encontrado.');
       if (role.is_system) throw badRequest('Papéis padrão não podem ser excluídos.');
+      if (!isAdminActor(auth)) {
+        const missing = missingPermissions(auth, role.permissions);
+        if (missing.length || role.key === auth.roleKey) await denyAccessChange(auth, info, 'role_delete', id, 'not_allowed', 'Você não pode excluir este papel. Peça a um Administrador.');
+      }
       const used = (await db.query('SELECT 1 FROM memberships WHERE role_id = $1 LIMIT 1', [id])).rowCount;
       if (used) throw conflict('Há funcionários com este papel. Troque o papel deles antes de excluir.');
       await db.query('DELETE FROM roles WHERE id = $1', [id]);

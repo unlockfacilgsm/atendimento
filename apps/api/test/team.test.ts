@@ -62,9 +62,10 @@ describe('equipe, papéis e permissões', () => {
     const members = (await app.inject({ method: 'GET', url: '/api/team/members', headers: auth(c.token) })).json().members;
     const ownerId = members[0].id;
     const demote = await app.inject({ method: 'PATCH', url: `/api/team/members/${ownerId}`, headers: auth(c.token), payload: { roleId: await roleId(c.token, 'attendant') } });
-    expect(demote.statusCode).toBe(400);
+    // Desde a correção F-01 ninguém altera o próprio acesso (403), nem o dono.
+    expect(demote.statusCode).toBe(403);
     const self = await app.inject({ method: 'PATCH', url: `/api/team/members/${ownerId}`, headers: auth(c.token), payload: { status: 'disabled' } });
-    expect(self.statusCode).toBe(400);
+    expect(self.statusCode).toBe(403);
   });
 
   it('admin não pode redefinir a senha de quem também acessa outra empresa', async () => {
