@@ -75,8 +75,23 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
     });
   }, [qc, c.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "digitando…" do cliente: pede ao WhatsApp para avisar e some sozinho depois de alguns segundos sem sinal.
+  const [typing, setTyping] = useState<'typing' | 'recording' | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    setTyping(null);
+    if (c.status === 'open') void api.post(`/api/conversations/${c.id}/typing`, { state: 'subscribe' }).catch(() => {});
+  }, [c.id, c.status]);
+  useRealtimeEvent('conversation.typing', (t: { conversationId: string; typing: boolean; recording: boolean }) => {
+    if (t.conversationId !== c.id) return;
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    setTyping(t.typing ? (t.recording ? 'recording' : 'typing') : null);
+    if (t.typing) typingTimer.current = setTimeout(() => setTyping(null), 8000);
+  });
+
   useRealtimeEvent('message.created', (m: Message) => {
     if (m.conversationId !== c.id) return;
+    if (m.direction === 'in') setTyping(null);
     upsert(m);
     if (m.direction === 'in' && document.visibilityState === 'visible') markRead();
   });
@@ -137,7 +152,8 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
               {open ? <Badge tone={handler.tone}>{c.handler === 'human' && c.assignedUser ? `Com ${mine ? 'você' : c.assignedUser.name}` : c.handler === 'bot' && c.aiAgent ? `IA: ${c.aiAgent.name}` : handler.label}</Badge> : <Badge>Finalizada</Badge>}
               {c.onHold && <Badge><PauseCircle className="size-3" />em espera</Badge>}
               {c.department && <span>{c.department.name}</span>}
-              <span className="hidden sm:inline">{c.contact.phone ? `+${c.contact.phone}` : ''}{c.connection ? ` · via ${c.connection.name}` : ''}</span>
+              {typing ? <span className="font-medium text-success">{typing === 'recording' ? 'gravando áudio…' : 'digitando…'}</span>
+                : <span className="hidden sm:inline">{c.contact.phone ? `+${c.contact.phone}` : ''}{c.connection ? ` · via ${c.connection.name}` : ''}</span>}
             </p>
           </div>
           <div className="flex items-center gap-1">

@@ -1,3 +1,6 @@
+import type { PresenceState } from './driver.js';
+import { CONVERSATION_SELECT } from './dto.js';
+import { convMeta } from '../services/attendance.js';
 import { Worker as BullWorker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import QRCode from 'qrcode';
@@ -38,10 +41,11 @@ class Session {
           if (r?.contactCreated) void this.fetchAvatar(r.contactId);
         },
         onReceipt: (id, st) => applyReceipt(ref, id, st),
+        onPresence: (who, st) => this.onPresence(who, st),
       },
     });
     // Envio: um por vez por número, na ordem.
-    this.sender = new BullWorker(sendQueueName(connectionId), job => (job.name === 'read' ? this.processRead(job) : this.processSend(job)), { connection: bullConnection(), concurrency: 1, autorun: false });
+    this.sender = new BullWorker(sendQueueName(connectionId), job => (job.name === 'read' ? this.processRead(job) : job.name === 'presence' ? this.processPresence(job) : this.processSend(job)), { connection: bullConnection(), concurrency: 1, autorun: false });
     this.sender.on('failed', (job, err) => { if (job?.name === 'send' && job.attemptsMade >= SEND_ATTEMPTS) void this.markFailed(job.data.messageId, err.message); });
   }
 
@@ -132,6 +136,30 @@ class Session {
     }, waId);
     const r = await systemPool.query(`UPDATE messages SET status = 'sent', error = NULL WHERE id = $1 AND status IN ('queued','sending') RETURNING conversation_id`, [messageId]);
     if (r.rowCount) await publishTenant(this.tenantId, 'message.status', { id: messageId, conversationId: r.rows[0].conversation_id, status: 'sent', error: null });
+  }
+
+  /** "digitando" para o cliente ou assinatura da presença dele (melhor esforço). */
+  private async processPresence(job: Job<{ tenantId: string; conversationId: string; action: 'composing' | 'paused' | 'subscribe' }>) {
+    if (!this.driver.isOpen()) return;
+    const c = (await systemPool.query(
+      `SELECT ct.phone, ct.lid FROM conversations c JOIN contacts ct ON ct.id = c.contact_id WHERE c.id = $1 AND c.tenant_id = $2 AND c.connection_id = $3`,
+      [job.data.conversationId, this.tenantId, this.connectionId],
+    )).rows[0];
+    if (!c) return;
+    const to = { phone: c.phone, lid: c.lid };
+    if (job.data.action === 'subscribe') await this.driver.subscribePresence(to).catch(() => {});
+    else await this.driver.sendPresence(to, job.data.action).catch(() => {});
+  }
+
+  /** Cliente digitando: avisa no painel quem pode ver a conversa. */
+  private async onPresence(who: { phone: string | null; lid: string | null }, state: PresenceState) {
+    const conv = (await systemPool.query(
+      `${CONVERSATION_SELECT} WHERE c.tenant_id = $1 AND c.connection_id = $2 AND c.status = 'open'
+          AND ((ct.phone IS NOT NULL AND ct.phone = $3) OR (ct.lid IS NOT NULL AND ct.lid = $4)) LIMIT 1`,
+      [this.tenantId, this.connectionId, who.phone, who.lid],
+    )).rows[0];
+    if (!conv) return;
+    await publishTenant(this.tenantId, 'conversation.typing', { conversationId: conv.id, typing: state === 'composing' || state === 'recording', recording: state === 'recording' }, 'conversations', convMeta(conv));
   }
 
   /** Confirmação de leitura para o cliente (melhor esforço: não tenta de novo). */

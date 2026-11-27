@@ -56,8 +56,19 @@ export function Composer({ conversation, replyTo, onCancelReply, onSent }: { con
     setPicked(null);
   }
 
+  // Avisa o cliente que o atendente está digitando (no máximo a cada 3 s; o servidor também limita).
+  const lastTyping = useRef(0);
+  function notifyTyping(value: string) {
+    if (!value.trim() || value.startsWith('/') || conversation.status !== 'open') return;
+    const now = Date.now();
+    if (now - lastTyping.current < 3000) return;
+    lastTyping.current = now;
+    void api.post(`/api/conversations/${conversation.id}/typing`, { state: 'composing' }).catch(() => {});
+  }
+
   async function send() {
     if (sending || slash || (!text.trim() && !file && !qrWithMedia)) return;
+    lastTyping.current = 0;
     setSending(true);
     try {
       let m: Message;
@@ -123,7 +134,7 @@ export function Composer({ conversation, replyTo, onCancelReply, onSent }: { con
         <button onClick={() => fileRef.current?.click()} className="mb-1 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-text cursor-pointer" aria-label="Anexar arquivo"><Paperclip className="size-5" /></button>
         <button onClick={() => { setText('/'); ta.current?.focus(); }} className="mb-1 rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-text cursor-pointer" aria-label="Respostas rápidas" title="Respostas rápidas (/)"><Zap className="size-5" /></button>
         <Textarea ref={ta} rows={1} value={text} placeholder={file || qrWithMedia ? 'Legenda (opcional)' : 'Escreva uma mensagem ou / para respostas rápidas'} className="min-h-10 flex-1 resize-none py-2.5"
-          onChange={e => { setText(e.target.value); if (!e.target.value.trim() && !picked?.media) setPicked(null); }}
+          onChange={e => { setText(e.target.value); notifyTyping(e.target.value); if (!e.target.value.trim() && !picked?.media) setPicked(null); }}
           onPaste={e => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); pick(f); } }}
           onKeyDown={e => {
             if (slash && matches.length) {

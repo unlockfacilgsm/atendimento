@@ -15,7 +15,7 @@ import {
   reopenConversation, runAfterCommit, setFlags, tenantAttendance, transferConversation, unassignConversation, visibilitySql,
   type AfterCommit, type Viewer,
 } from '../services/attendance.js';
-import { enqueueRead, enqueueSend, requeueSend } from '../wa/queue.js';
+import { enqueuePresence, enqueueRead, enqueueSend, requeueSend } from '../wa/queue.js';
 import { openConversation, upsertContact } from '../wa/ingest.js';
 import { CONVERSATION_SELECT, MESSAGE_SELECT, conversationDto, messageDto, previewOf } from '../wa/dto.js';
 import { parse, requireTenant, tdb, tenantAuth } from '../http/guards.js';
@@ -225,6 +225,21 @@ export async function conversationRoutes(app: FastifyInstance) {
   });
 
   // ---------------------------------------------------------------- envio
+  // "digitando…": composing/paused vão para o cliente; subscribe pede ao WhatsApp para avisar quando ELE digitar.
+  // Limitado no Redis para não encher a fila do número.
+  app.post('/api/conversations/:id/typing', { preHandler: requireTenant('conversations.view') }, async req => {
+    const { id } = parse(idParam, req.params);
+    const { state } = parse(z.object({ state: z.enum(['composing', 'paused', 'subscribe']) }), req.body);
+    const auth = tenantAuth(req);
+    const conv = await tdb(req, db => visibleConv(db, auth, id));
+    if (!conv.connection_id || conv.status !== 'open') return { ok: false };
+    if (state !== 'subscribe' && !auth.permissions.has('conversations.reply')) return { ok: false };
+    const ttl = state === 'subscribe' ? 600 : state === 'composing' ? 4 : 1;
+    const fresh = await redis.set(`typing:${id}:${state}`, '1', 'EX', ttl, 'NX').catch(() => 'OK');
+    if (fresh) await enqueuePresence(conv.connection_id, auth.tenantId, id, state);
+    return { ok: true };
+  });
+
   app.post('/api/conversations/:id/messages', reply, async (req, res) => {
     const { id } = parse(idParam, req.params);
     const body = parse(z.object({ text: z.string().trim().min(1).max(4096), quotedMessageId: z.string().uuid().optional() }), req.body);

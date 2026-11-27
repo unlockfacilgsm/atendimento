@@ -14,6 +14,7 @@ export type SimCommand =
   | { type: 'drop' }                                         // derruba a conexão (como um código 428)
   | { type: 'logout_from_phone' }
   | { type: 'receipt'; waMessageId: string; status: ReceiptStatus }
+  | { type: 'presence'; phone?: string; lid?: string; state: 'composing' | 'recording' | 'paused' }
   | { type: 'inbound'; phone?: string; lid?: string; pushName?: string; text?: string; waMessageId?: string; fromMe?: boolean;
       media?: { kind: MediaKind; mime: string; filename?: string; base64: string }; quotedWaId?: string; late?: boolean };
 
@@ -75,6 +76,8 @@ export class SimDriver implements WaDriver {
       h.onStatus({ status: 'logged_out' });
     } else if (c.type === 'receipt') {
       await h.onReceipt(c.waMessageId, c.status);
+    } else if (c.type === 'presence') {
+      await h.onPresence?.({ phone: c.phone ?? null, lid: c.lid ?? null }, c.state);
     } else if (c.type === 'inbound') {
       const buffer = c.media ? Buffer.from(c.media.base64, 'base64') : null;
       const msg: InboundMessage = {
@@ -100,6 +103,16 @@ export class SimDriver implements WaDriver {
   }
 
   async profilePictureUrl(): Promise<string | null> { return null; }
+
+  async sendPresence(to: { phone: string | null; lid: string | null }, state: 'composing' | 'paused'): Promise<void> {
+    if (!this.open) return;
+    await redis.publish(`wa:sim-out:${this.ctx.connectionId}`, JSON.stringify({ to, presence: state }));
+  }
+
+  async subscribePresence(to: { phone: string | null; lid: string | null }): Promise<void> {
+    if (!this.open) return;
+    await redis.publish(`wa:sim-out:${this.ctx.connectionId}`, JSON.stringify({ to, presenceSubscribe: true }));
+  }
 
   async markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void> {
     await redis.publish(`wa:sim-out:${this.ctx.connectionId}`, JSON.stringify({ to, read: waMessageIds }));

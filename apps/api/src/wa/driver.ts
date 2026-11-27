@@ -51,7 +51,11 @@ export interface DriverHandlers {
   onStatus: (s: DriverStatus) => void;
   onMessage: (m: InboundMessage) => Promise<void>;
   onReceipt: (waMessageId: string, status: ReceiptStatus) => Promise<void>;
+  /** Cliente digitando / gravando áudio / parou (só chega de quem foi "assinado" com subscribePresence). */
+  onPresence?: (who: { phone: string | null; lid: string | null }, state: PresenceState) => Promise<void>;
 }
+
+export type PresenceState = 'composing' | 'recording' | 'paused' | 'available' | 'unavailable';
 
 export interface WaDriver {
   start(): Promise<void>;
@@ -65,6 +69,20 @@ export interface WaDriver {
   profilePictureUrl(to: { phone: string | null; lid: string | null }): Promise<string | null>;
   /** Avisa o cliente que as mensagens foram lidas (tiques azuis do lado dele). */
   markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void>;
+  /** "digitando…" do lado do cliente enquanto o atendente escreve. */
+  sendPresence(to: { phone: string | null; lid: string | null }, state: 'composing' | 'paused'): Promise<void>;
+  /** Pede ao WhatsApp para avisar quando este contato estiver digitando. */
+  subscribePresence(to: { phone: string | null; lid: string | null }): Promise<void>;
+}
+
+/** Converte um JID do WhatsApp em telefone/LID (null para grupos e outros). */
+export function fromJid(jid: string): { phone: string | null; lid: string | null } | null {
+  const [user, server] = jid.split('@');
+  const id = user?.split(':')[0];
+  if (!id || !server) return null;
+  if (server === 's.whatsapp.net') return { phone: id, lid: null };
+  if (server === 'lid') return { phone: null, lid: id };
+  return null;
 }
 
 export interface DriverContext {

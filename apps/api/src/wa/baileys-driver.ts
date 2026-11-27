@@ -5,7 +5,7 @@ import makeWASocket, {
 import type { Boom } from '@hapi/boom';
 import { config } from '../config.js';
 import { clearDbAuthState, useDbAuthState } from './auth-state.js';
-import { jidFor, type DriverContext, type InboundMessage, type MediaKind, type OutboundContent, type ReceiptStatus, type WaDriver } from './driver.js';
+import { jidFor, type DriverContext, type InboundMessage, type MediaKind, type OutboundContent, type ReceiptStatus, type WaDriver, fromJid, type PresenceState } from './driver.js';
 
 // Logger mudo no formato que o Baileys espera (os logs dele são muito verbosos).
 const silent: any = { level: 'silent', child: () => silent, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} };
@@ -113,6 +113,15 @@ export class BaileysDriver implements WaDriver {
         } catch (err) {
           log(`erro ao processar mensagem: ${(err as Error).message}`);
         }
+      }
+    });
+
+    sock.ev.on('presence.update', async ({ id, presences }) => {
+      const who = fromJid(id);
+      if (!who || !handlers.onPresence) return;
+      for (const p of Object.values(presences ?? {})) {
+        const st = p?.lastKnownPresence;
+        if (st) await handlers.onPresence(who, st as PresenceState).catch(() => {});
       }
     });
 
@@ -225,6 +234,16 @@ export class BaileysDriver implements WaDriver {
   async profilePictureUrl(to: { phone: string | null; lid: string | null }): Promise<string | null> {
     if (!this.sock || !this.open) return null;
     try { return (await this.sock.profilePictureUrl(jidFor(to), 'preview', 8000)) ?? null; } catch { return null; }
+  }
+
+  async sendPresence(to: { phone: string | null; lid: string | null }, state: 'composing' | 'paused'): Promise<void> {
+    if (!this.sock || !this.isOpen()) return;
+    await this.sock.sendPresenceUpdate(state, jidFor(to));
+  }
+
+  async subscribePresence(to: { phone: string | null; lid: string | null }): Promise<void> {
+    if (!this.sock || !this.isOpen()) return;
+    await this.sock.presenceSubscribe(jidFor(to));
   }
 
   async markRead(to: { phone: string | null; lid: string | null }, waMessageIds: string[]): Promise<void> {

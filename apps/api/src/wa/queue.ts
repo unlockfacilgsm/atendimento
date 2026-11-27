@@ -39,6 +39,11 @@ export async function enqueueRead(connectionId: string, tenantId: string, conver
   });
 }
 
+/** "digitando" / assinatura de presença (efêmero: sem novas tentativas, some da fila logo). */
+export async function enqueuePresence(connectionId: string, tenantId: string, conversationId: string, action: 'composing' | 'paused' | 'subscribe'): Promise<void> {
+  await queueFor(connectionId).add('presence', { tenantId, conversationId, action }, { attempts: 1, removeOnComplete: true, removeOnFail: true });
+}
+
 /** Reenvio manual: o job antigo (falhado) precisa sair, senão o BullMQ ignora o novo com o mesmo id. */
 export async function requeueSend(connectionId: string, tenantId: string, messageId: string): Promise<void> {
   const job = await queueFor(connectionId).getJob(messageId);
