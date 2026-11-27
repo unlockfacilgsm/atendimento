@@ -14,6 +14,7 @@ export interface MessageDto {
   media: { id: string; url: string; downloadUrl: string; mime: string; filename: string | null; size: number } | null;
   quoted: { id: string | null; preview: string | null } | null;
   automated: boolean;
+  aiAgent: string | null;
 }
 
 export function messageDto(r: any): MessageDto {
@@ -27,18 +28,20 @@ export function messageDto(r: any): MessageDto {
     } : null,
     quoted: r.quoted_message_id || r.quoted_wa_id ? { id: r.quoted_message_id, preview: r.quoted_preview } : null,
     automated: !!r.metadata?.automated,
+    aiAgent: typeof r.metadata?.aiAgent === 'string' ? r.metadata.aiAgent : null,
   };
 }
 
 export const CONVERSATION_SELECT = `
   SELECT c.*, ct.name AS contact_name, ct.push_name, ct.phone, ct.lid, ct.avatar_media_id, ct.wa_id,
          w.name AS connection_name, w.status AS connection_status,
-         au.name AS assigned_name, d.name AS department_name, d.color AS department_color
+         au.name AS assigned_name, d.name AS department_name, d.color AS department_color, ag.name AS ai_agent_name
     FROM conversations c
     JOIN contacts ct ON ct.id = c.contact_id
     LEFT JOIN wa_connections w ON w.id = c.connection_id
     LEFT JOIN users au ON au.id = c.assigned_user_id
-    LEFT JOIN departments d ON d.id = c.department_id`;
+    LEFT JOIN departments d ON d.id = c.department_id
+    LEFT JOIN ai_agents ag ON ag.id = c.ai_agent_id`;
 
 export function contactDisplayName(r: { contact_name?: string | null; push_name?: string | null; phone?: string | null; lid?: string | null }): string {
   return r.contact_name || r.push_name || (r.phone ? `+${r.phone}` : 'Contato sem número');
@@ -57,6 +60,7 @@ export function conversationDto(r: any) {
     handler: r.handler as "bot" | "waiting" | "human",
     assignedUser: r.assigned_user_id ? { id: r.assigned_user_id, name: r.assigned_name } : null,
     department: r.department_id ? { id: r.department_id, name: r.department_name, color: r.department_color } : null,
+    aiAgent: r.ai_agent_id && r.handler === 'bot' ? { id: r.ai_agent_id, name: r.ai_agent_name } : null,
     priority: !!r.priority, onHold: !!r.on_hold, isPrivate: !!r.is_private, transferPending: !!r.transfer_pending,
     closedAt: r.closed_at ? new Date(r.closed_at).toISOString() : null,
     waitingSince: r.waiting_since ? new Date(r.waiting_since).toISOString() : null,

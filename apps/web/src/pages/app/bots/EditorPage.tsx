@@ -52,6 +52,7 @@ function Editor() {
   const depts = useQuery({ queryKey: ['departments'], queryFn: () => api.get<{ departments: { id: string; name: string }[] }>('/api/departments') });
   const agents = useQuery({ queryKey: ['agents'], queryFn: () => api.get<{ agents: { id: string; name: string }[] }>('/api/agents') });
   const bots = useQuery({ queryKey: ['chatbots'], queryFn: () => api.get<{ chatbots: { id: string; name: string; published: boolean }[] }>('/api/chatbots') });
+  const aiAgents = useQuery({ queryKey: ['ai-agent-options'], queryFn: () => api.get<{ agents: Options['aiAgents'] }>('/api/ai/agents/options') });
   const fields = useQuery({ queryKey: ['custom-fields'], queryFn: () => api.get<{ fields: Options['fields'] }>('/api/custom-fields') });
 
   const [nodes, setNodes] = useState<Node[]>([]);
@@ -79,13 +80,14 @@ function Editor() {
   // Listas estáveis (mesma referência entre renderizações): evita redesenhar o canvas à toa.
   const options: Options = useMemo(() => ({
     tags: tags.data?.tags ?? [], departments: depts.data?.departments ?? [], agents: agents.data?.agents ?? [],
-    chatbots: (bots.data?.chatbots ?? []).filter(b => b.id !== id), fields: fields.data?.fields ?? [], media,
-  }), [tags.data, depts.data, agents.data, bots.data, fields.data, media, id]);
+    chatbots: (bots.data?.chatbots ?? []).filter(b => b.id !== id), fields: fields.data?.fields ?? [], media, aiAgents: aiAgents.data?.agents ?? [],
+  }), [tags.data, depts.data, agents.data, bots.data, fields.data, media, id, aiAgents.data]);
   const lookup = useCallback<NonNullable<BlockData['lookup']>>((kind, ref) => {
     if (kind === 'tag') return options.tags.find(t => t.id === ref)?.name;
     if (kind === 'department') return options.departments.find(t => t.id === ref)?.name;
     if (kind === 'user') return options.agents.find(t => t.id === ref)?.name;
     if (kind === 'chatbot') return options.chatbots.find(t => t.id === ref)?.name;
+    if (kind === 'ai') return options.aiAgents.find(t => t.id === ref)?.name;
     return media[ref]?.filename ?? 'arquivo';
   }, [options, media]);
 

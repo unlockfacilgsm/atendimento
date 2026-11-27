@@ -92,6 +92,9 @@ const EVENT_TEXT: Record<string, (e: { actor_name: string | null; target_name: s
   bot_finished: () => 'Robô terminou: aguardando atendente',
   bot_error: e => `Robô parou por erro${e.data?.error ? `: ${e.data.error}` : ''}`,
   bot_paused: () => 'Robô pausado (respondido pelo celular)',
+  ai_started: e => `Agente de IA ${e.data?.agentName ?? ''} assumiu a conversa`,
+  ai_handoff: e => `IA passou para as pessoas${e.data?.reason ? ` (${e.data.reason})` : ''}`,
+  ai_error: e => `Erro da IA${e.data?.error ? `: ${e.data.error}` : ''}`,
   bot_resumed: e => `${e.actor_name ?? 'Alguém'} devolveu ao robô`,
   note_added: e => `${e.actor_name ?? 'Alguém'} adicionou uma nota interna`,
 };

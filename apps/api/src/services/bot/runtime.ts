@@ -5,6 +5,7 @@ import {
   addEvent, assignTo, publishConversation, queueSystemMessage, routeToDepartment, templateValues, tenantAttendance, tryDistribute, type AfterCommit,
 } from '../attendance.js';
 import { setContactTags } from '../crm.js';
+import { aiOnInbound, autoStartAgent, startAi } from '../ai/agent.js';
 import { norm, runBot, startState, type BotEvent, type BotIO, type BotState, type ContactSnapshot, type RunResult } from './engine.js';
 
 // Liga o motor ao banco e ao WhatsApp. Tudo roda dentro da transação de quem chamou
@@ -69,6 +70,9 @@ function dbIO(db: Db, tenantId: string, conv: any, sessionId: string, timezone: 
       if (departmentId) await db.query('UPDATE conversations SET department_id = $2 WHERE id = $1', [conv.id, departmentId]);
       await assignTo(db, tenantId, { ...conv, department_id: departmentId ?? conv.department_id }, userId, null, after, 'transfer');
     },
+    transferAi: async (agentId, message) => {
+      await startAi(db, tenantId, conv, agentId, null, after, { trigger: 'chatbot', message, respond: !message, fromBot: true });
+    },
     close: async message => {
       if (message) await queueSystemMessage(db, tenantId, conv, message, after, { senderType: 'bot' });
       await db.query(`UPDATE conversations SET status = 'closed', closed_at = now(), handler = 'waiting', on_hold = false, transfer_pending = false WHERE id = $1`, [conv.id]);
@@ -126,7 +130,8 @@ export async function startBot(db: Db, tenantId: string, conv: any, chatbotId: s
   const flow = await loadPublishedFlow(db, tenantId, chatbotId);
   if (!flow) throw badRequest('Este chatbot ainda não foi publicado.');
   await db.query(`UPDATE bot_sessions SET status = 'cancelled', finished_at = now(), error = 'substituído por outro fluxo' WHERE conversation_id = $1 AND status = ANY($2)`, [conv.id, ACTIVE]);
-  await db.query(`UPDATE conversations SET handler = 'bot', assigned_user_id = NULL, assigned_at = NULL, waiting_since = NULL, transfer_pending = false WHERE id = $1`, [conv.id]);
+  await db.query(`UPDATE conversations SET handler = 'bot', ai_agent_id = NULL, assigned_user_id = NULL, assigned_at = NULL, waiting_since = NULL, transfer_pending = false WHERE id = $1`, [conv.id]);
+  await db.query('DELETE FROM ai_pending WHERE conversation_id = $1', [conv.id]);
   const state = startState(flow.graph, { chatbotId, versionId: flow.versionId });
   const s = (await db.query(
     `INSERT INTO bot_sessions (tenant_id, conversation_id, chatbot_id, version_id, status, state, trigger) VALUES ($1,$2,$3,$4,'running',$5,$6) RETURNING id`,
@@ -165,6 +170,11 @@ export async function botOnInbound(db: Db, tenantId: string, conversationId: str
     await execute(db, tenantId, conv, { id: session.id, state: session.state }, graph, { type: 'message', text: text || '[mídia]' }, after);
     return true;
   }
+  // Conversa com agente de IA: ele responde (agrupando mensagens seguidas).
+  if (conv.ai_agent_id && conv.handler === 'bot') {
+    await aiOnInbound(db, tenantId, conv, text || '[mídia]', after);
+    return true;
+  }
   // Ninguém atendendo: algum chatbot deve começar?
   if (conv.handler === 'human' || conv.assigned_user_id) return false;
   const bots = (await db.query(
@@ -183,6 +193,14 @@ export async function botOnInbound(db: Db, tenantId: string, conversationId: str
       return true;
     }
   }
+  // Conversa nova sem chatbot: agente de IA com "assumir conversas novas".
+  if (created && conv.connection_id) {
+    const agentId = await autoStartAgent(db, tenantId, conv.connection_id);
+    if (agentId) {
+      await startAi(db, tenantId, conv, agentId, null, after, { trigger: 'new_conversation', respond: true });
+      return true;
+    }
+  }
   return false;
 }
 
@@ -195,7 +213,8 @@ export async function resumeBot(db: Db, tenantId: string, conversationId: string
   if (!last?.state?.nodeId || !last.version_id) throw badRequest('Não há um fluxo interrompido para continuar. Escolha qual chatbot iniciar.');
   const graph = (await db.query('SELECT graph FROM chatbot_versions WHERE id = $1', [last.version_id])).rows[0]?.graph as BotGraph | undefined;
   if (!graph) throw badRequest('A versão do fluxo não existe mais. Escolha qual chatbot iniciar.');
-  await db.query(`UPDATE conversations SET handler = 'bot', assigned_user_id = NULL, assigned_at = NULL, waiting_since = NULL WHERE id = $1`, [conv.id]);
+  await db.query(`UPDATE conversations SET handler = 'bot', ai_agent_id = NULL, assigned_user_id = NULL, assigned_at = NULL, waiting_since = NULL WHERE id = $1`, [conv.id]);
+  await db.query('DELETE FROM ai_pending WHERE conversation_id = $1', [conv.id]);
   await db.query(`UPDATE bot_sessions SET status = 'running', finished_at = NULL, error = NULL WHERE id = $1`, [last.id]);
   await addEvent(db, tenantId, conv.id, 'bot_resumed', actorUserId, { chatbotId: last.chatbot_id });
   const state = last.state as BotState;

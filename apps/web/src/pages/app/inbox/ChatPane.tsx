@@ -129,7 +129,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
               {c.priority && <Flag className="size-3.5 fill-danger text-danger" />}{c.isPrivate && <Lock className="size-3.5 text-muted" />}{c.contact.name}
             </p>
             <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-              {open ? <Badge tone={handler.tone}>{c.handler === 'human' && c.assignedUser ? `Com ${mine ? 'você' : c.assignedUser.name}` : handler.label}</Badge> : <Badge>Finalizada</Badge>}
+              {open ? <Badge tone={handler.tone}>{c.handler === 'human' && c.assignedUser ? `Com ${mine ? 'você' : c.assignedUser.name}` : c.handler === 'bot' && c.aiAgent ? `IA: ${c.aiAgent.name}` : handler.label}</Badge> : <Badge>Finalizada</Badge>}
               {c.onHold && <Badge><PauseCircle className="size-3" />em espera</Badge>}
               {c.department && <span>{c.department.name}</span>}
               <span className="hidden sm:inline">{c.contact.phone ? `+${c.contact.phone}` : ''}{c.connection ? ` · via ${c.connection.name}` : ''}</span>
@@ -217,7 +217,7 @@ function StatusIcon({ status }: { status: string }) {
 
 function Bubble({ m, onReply, onRetry }: { m: Message; onReply?: () => void; onRetry: () => void }) {
   const out = m.direction === 'out';
-  const label = out ? (m.senderType === 'agent' ? m.senderName : SENDER_LABEL[m.senderType]) : null;
+  const label = out ? (m.senderType === 'agent' ? m.senderName : m.aiAgent ? `IA · ${m.aiAgent}` : SENDER_LABEL[m.senderType]) : null;
   const replyBtn = onReply && <button onClick={onReply} className="mb-2 hidden rounded p-1 text-muted hover:text-text group-hover:block cursor-pointer" aria-label="Responder"><Reply className="size-4" /></button>;
   return (
     <div className={cx('group flex items-end gap-1', out ? 'justify-end' : 'justify-start')}>

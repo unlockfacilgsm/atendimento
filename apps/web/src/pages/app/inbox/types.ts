@@ -9,13 +9,14 @@ export interface Conversation {
   handler: 'bot' | 'waiting' | 'human';
   assignedUser: { id: string; name: string } | null;
   department: { id: string; name: string; color: string } | null;
+  aiAgent?: { id: string; name: string } | null;
   priority: boolean; onHold: boolean; isPrivate: boolean; transferPending: boolean;
   closedAt: string | null; waitingSince: string | null; createdAt: string;
 }
 
 export interface Message {
   id: string; conversationId: string; direction: 'in' | 'out'; senderType: string; senderName: string | null; type: string; body: string | null;
-  status: string; error: string | null; createdAt: string; waTimestamp: string | null; automated: boolean;
+  status: string; error: string | null; createdAt: string; waTimestamp: string | null; automated: boolean; aiAgent?: string | null;
   media: { id: string; url: string; downloadUrl: string; mime: string; filename: string | null; size: number } | null;
   quoted: { id: string | null; preview: string | null } | null;
 }

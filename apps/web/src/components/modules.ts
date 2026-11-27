@@ -29,7 +29,7 @@ export const MODULES: ModuleDef[] = [
   { path: '/chatbots', label: 'Chatbots', icon: Bot, phase: null, permission: 'chatbots.manage',
     summary: 'Construtor visual de fluxos.',
     upcoming: ['Editor de blocos com arrastar e soltar', '25 tipos de bloco e condições', 'Versões, simulador e histórico de execução'] },
-  { path: '/ia', label: 'Inteligência Artificial', icon: Sparkles, phase: 7, permission: 'ai.manage',
+  { path: '/ia', label: 'Inteligência Artificial', icon: Sparkles, phase: null, permission: 'ai.manage',
     summary: 'Agentes de IA com base de conhecimento própria.',
     upcoming: ['Vários agentes e provedores', 'Base de conhecimento (textos, PDFs, sites)', 'Regras de transferência para humanos', 'Consumo por empresa'] },
   { path: '/campanhas', label: 'Campanhas', icon: Megaphone, phase: 8, permission: 'campaigns.create',

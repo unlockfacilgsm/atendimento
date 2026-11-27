@@ -15,7 +15,7 @@ function fakeIO(now = new Date('2026-11-25T15:00:00Z')) {
     sendText: async t => { out.push(t); }, sendMedia: async () => { out.push('[mídia]'); },
     addTag: async id => { out.push(`+tag:${id}`); }, removeTag: async id => { out.push(`-tag:${id}`); }, addNote: async () => {},
     setPriority: async () => {}, rate: async s => { out.push(`nota:${s}`); },
-    transferDepartment: async id => { out.push(`dept:${id}`); }, transferAgent: async () => { out.push('agente'); }, close: async () => { out.push('fim'); },
+    transferDepartment: async id => { out.push(`dept:${id}`); }, transferAgent: async () => { out.push('agente'); }, transferAi: async id => { out.push(`ia:${id}`); }, close: async () => { out.push('fim'); },
     contact: async () => ({ name: 'Ana', phone: '', email: '', company: '', city: '', state: '', customFields: { tipo: 'lojista' }, tagIds: ['vip'], hasPurchase: true, isRegistered: true }),
     departmentHours: async () => null, loadFlow: async () => null, log: async () => {},
   };

@@ -55,6 +55,7 @@ async function checkReferences(db: Db, g: BotGraph, selfId: string | null): Prom
   await check(collect(n => [n.data.departmentId as string]), 'SELECT id FROM departments WHERE id = ANY($1::uuid[])', 'Um departamento');
   await check(collect(n => [n.data.userId as string]), `SELECT user_id AS id FROM memberships WHERE status = 'active' AND user_id = ANY($1::uuid[])`, 'Um atendente');
   await check(collect(n => [n.data.mediaId as string]), 'SELECT id FROM media_files WHERE id = ANY($1::uuid[])', 'Um arquivo');
+  await check(collect(n => (n.type === 'transfer_ai' ? [n.data.agentId as string] : [])), 'SELECT id FROM ai_agents WHERE active AND id = ANY($1::uuid[])', 'Um agente de IA (precisa estar ativo)');
   const flows = collect(n => [n.data.chatbotId as string]);
   if (selfId && flows.includes(selfId)) errs.push('Um fluxo não pode executar a si mesmo.');
   await check(flows.filter(f => f !== selfId), 'SELECT id FROM chatbots WHERE published_version_id IS NOT NULL AND id = ANY($1::uuid[])', 'Um fluxo chamado (precisa estar publicado)');
@@ -305,6 +306,11 @@ export async function chatbotRoutes(app: FastifyInstance) {
           if (msg) outputs.push({ kind: 'text', text: msg });
           const who = userId ? (await db.query('SELECT name FROM users WHERE id = $1', [userId])).rows[0]?.name : deptId ? `próximo disponível de ${await deptName(deptId)}` : '';
           outputs.push({ kind: 'action', label: `Transferida para ${who || 'atendente'}` });
+        },
+        transferAi: async (agentId, msg) => {
+          if (msg) outputs.push({ kind: 'text', text: msg });
+          const name = (await db.query('SELECT name FROM ai_agents WHERE id = $1', [agentId])).rows[0]?.name ?? 'agente removido';
+          outputs.push({ kind: 'action', label: `Agente de IA assume: ${name}` });
         },
         close: async msg => { if (msg) outputs.push({ kind: 'text', text: msg }); outputs.push({ kind: 'action', label: 'Atendimento encerrado' }); },
         contact: async () => ({ name: b.contact.name, phone: '5511900000000', email: '', company: '', city: '', state: '', customFields: {}, tagIds: b.contact.tagIds, hasPurchase: b.contact.hasPurchase, isRegistered: true }),

@@ -9,6 +9,7 @@ export interface Options {
   departments: { id: string; name: string }[];
   agents: { id: string; name: string }[];
   chatbots: { id: string; name: string; published: boolean }[];
+  aiAgents: { id: string; name: string; active: boolean }[];
   fields: { key: string; label: string; entity: string }[];
   media: Record<string, { url: string; mime: string; filename: string | null }>;
 }
@@ -208,6 +209,12 @@ export function NodeConfig({ kind, config, onChange, options, onMediaUploaded }:
         <Field label="Atendente" hint="Vazio = o próximo disponível do departamento.">{id => <Select id={id} value={config.userId ?? ''} onChange={e => set({ userId: e.target.value || null })}><option value="">Próximo disponível</option>{options.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>}</Field>
         <Field label="Departamento">{id => <Select id={id} value={config.departmentId ?? ''} onChange={e => set({ departmentId: e.target.value || null })}><option value="">Nenhum</option>{options.departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>}</Field>
         <Field label="Mensagem ao cliente (opcional)">{id => <Textarea id={id} rows={2} value={config.message ?? ''} onChange={e => set({ message: e.target.value })} />}</Field>
+      </div>;
+    case 'transfer_ai':
+      return <div className="space-y-3">
+        {options.aiAgents.length === 0 && <p className="rounded-lg bg-surface-2 p-3 text-[13px] text-muted">Nenhum agente de IA criado ainda (menu Inteligência Artificial), ou o plano não inclui IA.</p>}
+        <Field label="Agente de IA">{id => <Select id={id} value={config.agentId ?? ''} onChange={e => set({ agentId: e.target.value || null })}><option value="">Escolha…</option>{options.aiAgents.map(a => <option key={a.id} value={a.id} disabled={!a.active}>{a.name}{a.active ? '' : ' (desativado)'}</option>)}</Select>}</Field>
+        <Field label="Mensagem ao cliente (opcional)" hint="Sem mensagem, o agente responde direto a última mensagem do cliente.">{id => <Textarea id={id} rows={2} value={config.message ?? ''} onChange={e => set({ message: e.target.value })} />}</Field>
       </div>;
     case 'close':
       return <Field label="Mensagem de despedida (opcional)">{id => <Textarea id={id} rows={3} value={config.message ?? ''} onChange={e => set({ message: e.target.value })} />}</Field>;

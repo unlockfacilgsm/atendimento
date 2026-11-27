@@ -31,13 +31,15 @@ npm run worker -w @plataforma/api # sessões de WhatsApp (processo separado)
 
 `WA_DRIVER=simulator` no `.env` para desenvolver sem número real; `WA_DRIVER=baileys` para o WhatsApp de verdade.
 
+IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com OpenAI como Groq/OpenRouter/Ollama, ou Anthropic Claude) em **Inteligência Artificial → Provedores**. Fora de produção existe o provedor "Teste" (respostas simuladas). Endereços de rede interna para provedores (ex.: Ollama no mesmo servidor) só em produção com `AI_ALLOW_PRIVATE_URLS=1`.
+
 - Painel das empresas: `http://localhost:5190` (cadastro em `/cadastro`)
 - Painel do SaaS: `http://localhost:5190/saas`
 
 ## Testes
 
 ```bash
-npm test   # 92 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 105 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
 Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,

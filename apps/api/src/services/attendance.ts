@@ -97,7 +97,7 @@ export async function templateValues(db: Db, tenantId: string, convId: string, a
  */
 export async function queueSystemMessage(
   db: Db, tenantId: string, conv: { id: string; connection_id: string | null }, text: string, after: AfterCommit,
-  opts: { senderType?: 'system' | 'bot'; mediaId?: string | null } = {},
+  opts: { senderType?: 'system' | 'bot'; mediaId?: string | null; metadata?: Record<string, unknown> } = {},
 ): Promise<void> {
   if ((!text.trim() && !opts.mediaId) || !conv.connection_id) return;
   let type = 'text';
@@ -109,9 +109,9 @@ export async function queueSystemMessage(
     filename = f.filename;
   }
   const m = (await db.query(
-    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, type, body, media_id, status)
-     VALUES ($1,$2,$3,'out',$4,$5,$6,$7,'queued') RETURNING id`,
-    [tenantId, conv.id, conv.connection_id, opts.senderType ?? 'system', type, text.trim() || null, opts.mediaId ?? null],
+    `INSERT INTO messages (tenant_id, conversation_id, connection_id, direction, sender_type, type, body, media_id, status, metadata)
+     VALUES ($1,$2,$3,'out',$4,$5,$6,$7,'queued',$8) RETURNING id`,
+    [tenantId, conv.id, conv.connection_id, opts.senderType ?? 'system', type, text.trim() || null, opts.mediaId ?? null, JSON.stringify(opts.metadata ?? {})],
   )).rows[0];
   await db.query(`UPDATE conversations SET last_message_at = now(), last_message_preview = $2, last_message_direction = 'out' WHERE id = $1`, [conv.id, previewOf(type, text, filename)]);
   const connectionId = conv.connection_id;
@@ -183,7 +183,7 @@ export async function pickAgent(db: Db, tenantId: string, dept: Dept, exclude: s
 export async function assignTo(db: Db, tenantId: string, conv: any, userId: string, actorUserId: string | null, after: AfterCommit, reason: string): Promise<void> {
   await cancelBotSession(db, conv.id, reason === 'auto' || reason === 'transfer' ? 'transferido' : 'atendente assumiu');
   await db.query(
-    `UPDATE conversations SET assigned_user_id = $2, assigned_at = now(), handler = 'human', waiting_since = NULL,
+    `UPDATE conversations SET assigned_user_id = $2, assigned_at = now(), handler = 'human', waiting_since = NULL, ai_agent_id = NULL,
             transfer_pending = CASE WHEN $3 THEN true ELSE transfer_pending END
       WHERE id = $1`, [conv.id, userId, reason === 'transfer'],
   );

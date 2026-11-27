@@ -87,7 +87,7 @@ export const BLOCKS: Record<BotNodeType, BlockDef> = {
   },
   transfer_agent: { label: 'Transferir para atendente', category: 'Atendimento', description: 'Passa para uma pessoa (ou o próximo disponível).', handles: () => [], defaults: () => ({ userId: null, departmentId: null, message: '' }) },
   transfer_department: { label: 'Transferir para departamento', category: 'Atendimento', description: 'Fila do departamento com distribuição.', handles: () => [], defaults: () => ({ departmentId: null, message: '' }) },
-  transfer_ai: { label: 'Transferir para agente de IA', category: 'Atendimento', description: 'Um agente de IA assume a conversa.', handles: () => [], availableInPhase: 7, defaults: () => ({ agentId: null }) },
+  transfer_ai: { label: 'Transferir para agente de IA', category: 'Atendimento', description: 'Um agente de IA assume a conversa.', handles: () => [], defaults: () => ({ agentId: null, message: '' }) },
   close: { label: 'Encerrar atendimento', category: 'Atendimento', description: 'Finaliza a conversa (mensagem opcional).', handles: () => [], defaults: () => ({ message: '' }) },
 };
 
@@ -158,6 +158,7 @@ export function validateGraph(g: BotGraph): { errors: GraphIssue[]; warnings: Gr
       case 'add_tag': case 'remove_tag': if (!d.tagId) err('escolha a etiqueta.'); break;
       case 'add_note': if (!String(d.text ?? '').trim()) err('escreva a nota.'); break;
       case 'transfer_department': if (!d.departmentId) err('escolha o departamento.'); break;
+      case 'transfer_ai': if (!d.agentId) err('escolha o agente de IA.'); break;
       case 'transfer_agent': if (!d.userId && !d.departmentId) err('escolha o atendente ou o departamento.'); break;
       case 'delay': if (!(Number(d.amount) > 0)) err('informe quanto tempo.'); if (!['seconds', 'minutes', 'hours', 'days'].includes(d.unit)) err('unidade inválida.'); break;
       case 'check_hours': if (d.mode === 'department' && !d.departmentId) err('escolha o departamento.'); break;

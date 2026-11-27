@@ -36,6 +36,8 @@ export interface BotIO {
   rate(score: number): Promise<void>;
   transferDepartment(departmentId: string, message?: string): Promise<void>;
   transferAgent(userId: string | null, departmentId: string | null, message?: string): Promise<void>;
+  /** Agente de IA assume a conversa (com mensagem opcional; sem mensagem, a IA responde a última do cliente). */
+  transferAi(agentId: string, message?: string): Promise<void>;
   close(message?: string): Promise<void>;
   contact(): Promise<ContactSnapshot>;
   departmentHours(departmentId: string): Promise<BusinessHours | null>;
@@ -278,6 +280,7 @@ export async function runBot(graphIn: BotGraph, stateIn: BotState, event: BotEve
           break;
         }
         case 'transfer_department': await io.transferDepartment(d.departmentId, d.message ? await render(d.message) : undefined); await io.log(node, 'transferred'); return { state, status: 'transferred' };
+        case 'transfer_ai': await io.transferAi(d.agentId, d.message ? await render(d.message) : undefined); await io.log(node, 'transferred', { agentId: d.agentId }); return { state, status: 'transferred' };
         case 'transfer_agent': await io.transferAgent(d.userId ?? null, d.departmentId ?? null, d.message ? await render(d.message) : undefined); await io.log(node, 'transferred'); return { state, status: 'transferred' };
         case 'close': await io.close(d.message ? await render(d.message) : undefined); await io.log(node, 'closed'); return { state, status: 'closed' };
         default: throw new Error(`Bloco não suportado: ${node.type}`);

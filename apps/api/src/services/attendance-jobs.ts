@@ -1,6 +1,7 @@
 import { withSystem, type Db } from '../db/pool.js';
 import { autoCloseIdle, distributeWaiting, runAfterCommit, type AfterCommit } from './attendance.js';
 import { tickBotTimers } from './bot/runtime.js';
+import { runAiTick } from './ai/agent.js';
 
 // Tarefas periódicas do atendimento (rodam no worker, uma instância por vez via advisory lock):
 //  - distribuir conversas da fila quando alguém fica disponível/online;
@@ -24,5 +25,12 @@ export function startAttendanceJobs(log: (m: string) => void): () => void {
   const t1 = setInterval(() => void runDistribution().catch(err => log(`[fila] ${(err as Error).message}`)), 20_000);
   const t2 = setInterval(() => void runAutoClose().catch(err => log(`[auto-finalizar] ${(err as Error).message}`)), 5 * 60_000);
   const t3 = setInterval(() => void runBotTimers().catch(err => log(`[robô] ${(err as Error).message}`)), 5_000);
-  return () => { clearInterval(t1); clearInterval(t2); clearInterval(t3); };
+  // Agentes de IA: respostas agendadas (sem advisory lock: cada resposta é reservada com SKIP LOCKED).
+  let aiBusy = false;
+  const t4 = setInterval(() => {
+    if (aiBusy) return;
+    aiBusy = true;
+    void runAiTick(log).catch(err => log(`[ia] ${(err as Error).message}`)).finally(() => { aiBusy = false; });
+  }, 1_500);
+  return () => { clearInterval(t1); clearInterval(t2); clearInterval(t3); clearInterval(t4); };
 }

@@ -12,7 +12,7 @@ export interface BlockData extends Record<string, unknown> {
   config: Record<string, any>;
   issues?: string[];
   active?: boolean;     // destacado pelo simulador
-  lookup?: (kind: 'tag' | 'department' | 'user' | 'chatbot' | 'media', id: string) => string | undefined;
+  lookup?: (kind: 'tag' | 'department' | 'user' | 'chatbot' | 'media' | 'ai', id: string) => string | undefined;
 }
 
 export const CATEGORY_COLOR: Record<BlockCategory, string> = {
@@ -50,7 +50,7 @@ export function summary(kind: BotNodeType, c: Record<string, any>, lookup?: Bloc
     case 'run_flow': return name('chatbot', c.chatbotId);
     case 'transfer_department': return name('department', c.departmentId);
     case 'transfer_agent': return c.userId ? name('user', c.userId) : `Próximo disponível de ${name('department', c.departmentId)}`;
-    case 'transfer_ai': return 'Disponível na Fase 7';
+    case 'transfer_ai': return name('ai', c.agentId);
     case 'close': return c.message || 'Finaliza a conversa';
   }
 }

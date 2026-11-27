@@ -15,6 +15,8 @@ const env = z.object({
   // baileys = WhatsApp de verdade; simulator = testes/desenvolvimento (nada sai para o WhatsApp).
   WA_DRIVER: z.enum(['baileys', 'simulator']).default('baileys'),
   WA_WORKER_CAPACITY: z.coerce.number().int().min(1).max(500).default(50),
+  // IA: endereços de rede interna (ex.: Ollama no mesmo servidor) só com liberação explícita.
+  AI_ALLOW_PRIVATE_URLS: z.enum(['0', '1']).default('0'),
 });
 
 const parsed = env.safeParse(process.env);
@@ -38,6 +40,10 @@ export const config = {
   platformRequireTotp: e.PLATFORM_REQUIRE_TOTP === '1',
   waDriver: e.WA_DRIVER,
   waWorkerCapacity: e.WA_WORKER_CAPACITY,
+  // Provedor "Teste" (respostas simuladas, sem IA real) só existe fora de produção.
+  aiMockAllowed: e.NODE_ENV !== 'production',
+  aiAllowPrivateUrls: e.AI_ALLOW_PRIVATE_URLS === '1' || e.NODE_ENV !== 'production',
+  aiTimeoutMs: 45_000,
   // Mídia: limite de envio/recebimento (o WhatsApp aceita até ~16 MB para fotos/vídeos).
   maxMediaBytes: 16 * 1024 * 1024,
   mediaUrlTtlSec: 6 * 3600,

@@ -23,6 +23,7 @@ import { ChatbotEditorPage } from './pages/app/bots/EditorPage';
 import { RealtimeProvider } from './lib/realtime';
 import { SettingsPage } from './pages/app/Settings';
 import { ModulePlaceholder } from './pages/app/ModulePlaceholder';
+import { AiPage } from './pages/app/ai/AiPage';
 import { PlatformApp } from './pages/platform/PlatformApp';
 
 applyTheme();
@@ -62,6 +63,7 @@ function TenantRoutes() {
         {can('crm.manage') && <Route path="crm" element={<CrmPage />} />}
         {can('chatbots.manage') && <Route path="chatbots" element={<ChatbotsPage />} />}
         {can('chatbots.manage') && <Route path="chatbots/:id" element={<ChatbotEditorPage />} />}
+        {can('ai.manage') && <Route path="ia" element={<AiPage />} />}
         <Route path="configuracoes" element={<SettingsPage />} />
         {pending.map(m => <Route key={m.path} path={m.path.slice(1)} element={<ModulePlaceholder module={m} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
