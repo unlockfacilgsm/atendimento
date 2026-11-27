@@ -184,7 +184,7 @@ class Session {
         const type = res.headers.get('content-type') ?? 'image/jpeg';
         const buf = Buffer.from(await res.arrayBuffer());
         if (res.ok && type.startsWith('image/') && buf.length < 2 * 1024 * 1024) {
-          mediaId = await withSystem(db => saveMedia(db, this.tenantId, buf, type, 'avatar'));
+          mediaId = await withSystem(db => saveMedia(db, this.tenantId, buf, type, 'avatar', 'inbound'));
         }
       }
       await systemPool.query('UPDATE contacts SET avatar_media_id = COALESCE($2, avatar_media_id), avatar_checked_at = now() WHERE id = $1', [contactId, mediaId]);

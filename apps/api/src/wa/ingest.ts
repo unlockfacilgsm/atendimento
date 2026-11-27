@@ -87,7 +87,7 @@ export async function ingestInbound(ref: ConnRef, m: InboundMessage, log: (s: st
     const contactBefore = await db.query('SELECT 1 FROM contacts WHERE tenant_id = $1 AND (phone = $2 OR lid = $3)', [tenantId, m.phone, m.lid]);
     const contactId = await upsertContact(db, tenantId, m.phone, m.lid, m.pushName);
     const conv = await openConversation(db, tenantId, connectionId, contactId);
-    const mediaId = mediaBuf && m.media ? await saveMedia(db, tenantId, mediaBuf, m.media.mime, m.media.filename) : null;
+    const mediaId = mediaBuf && m.media ? await saveMedia(db, tenantId, mediaBuf, m.media.mime, m.media.filename, 'inbound') : null;
     const quoted = m.quotedWaId ? (await db.query(
       'SELECT id FROM messages WHERE connection_id = $1 AND wa_message_id = $2', [connectionId, m.quotedWaId],
     )).rows[0]?.id ?? null : null;

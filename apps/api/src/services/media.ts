@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { Db } from '../db/pool.js';
 import { storage } from '../lib/storage.js';
+import { AppError } from '../lib/errors.js';
+import { checkUpload, inboundMime } from '../lib/file-sniff.js';
 
 const EXT: Record<string, string> = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
@@ -25,8 +27,17 @@ export function safeFilename(name: string | null | undefined): string | null {
 }
 
 /** Grava o arquivo no armazenamento da empresa e registra em media_files. */
-export async function saveMedia(db: Db, tenantId: string, buffer: Buffer, mime: string, filename?: string | null): Promise<string> {
-  const base = mime.split(';')[0].trim().toLowerCase() || 'application/octet-stream';
+export async function saveMedia(db: Db, tenantId: string, buffer: Buffer, mime: string, filename?: string | null, source: 'upload' | 'inbound' = 'upload'): Promise<string> {
+  // F-06: o tipo vem do conteúdo. Envio pelo painel/API com tipo falso ou executável é recusado;
+  // mídia recebida do WhatsApp nunca é perdida, mas é gravada com o tipo real.
+  let base: string;
+  if (source === 'upload') {
+    const r = checkUpload(buffer, mime);
+    if (!r.ok) throw new AppError(415, 'unsupported_file', r.reason);
+    base = r.mime;
+  } else {
+    base = inboundMime(buffer, mime);
+  }
   const ext = EXT[base] ?? 'bin';
   const key = `media/${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${ext}`;
   await storage.put(tenantId, key, buffer);
