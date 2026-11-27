@@ -22,6 +22,7 @@ describe('ID de outra empresa → 404 (F-13)', () => {
     // Outra empresa: 404.
     expect((await call(b.token, 'GET', `/api/ai/knowledge-bases/${kb}/search?q=preco`)).statusCode).toBe(404);
     expect((await call(b.token, 'GET', `/api/pipelines/${pipe}/stats`)).statusCode).toBe(404);
+    expect((await call(b.token, 'GET', `/api/ai/knowledge-bases/${kb}/documents`)).statusCode).toBe(404);
     expect((await call(b.token, 'GET', `/api/integrations/webhooks/${hook}/deliveries`)).statusCode).toBe(404);
   });
 });

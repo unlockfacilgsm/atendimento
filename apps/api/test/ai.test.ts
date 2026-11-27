@@ -130,8 +130,9 @@ describe('agentes de IA', () => {
     const s2 = (await req(c, 'GET', `/api/ai/knowledge-bases/${kb}/search?q=entregas`)).json().results;
     expect(s2[0].content).toContain('2 dias úteis');
     // Outra empresa não vê nem pesquisa.
-    expect((await req(other, 'GET', `/api/ai/knowledge-bases/${kb}/documents`)).json().documents).toEqual([]);
-    expect((await req(other, 'GET', `/api/ai/knowledge-bases/${kb}/search?q=horario`)).json().results).toEqual([]);
+    // F-13: ID de outra empresa = 404 (antes: 200 com lista vazia).
+    expect((await req(other, 'GET', `/api/ai/knowledge-bases/${kb}/documents`)).statusCode).toBe(404);
+    expect((await req(other, 'GET', `/api/ai/knowledge-bases/${kb}/search?q=horario`)).statusCode).toBe(404);
     expect((await req(other, 'POST', `/api/ai/knowledge-bases/${kb}/documents`, { kind: 'text', title: 'x', content: 'invasão' })).statusCode).toBe(404);
     // Agente da outra empresa não pode usar esta base.
     expect((await req(other, 'POST', '/api/ai/agents', { name: 'Intruso', knowledgeBaseIds: [kb] })).statusCode).toBe(400);

@@ -248,13 +248,16 @@ export async function aiRoutes(app: FastifyInstance) {
 
   app.get('/api/ai/knowledge-bases/:id/documents', guard, async req => {
     const { id } = parse(idParam, req.params);
-    return tdb(req, async db => ({
+    return tdb(req, async db => {
+      if (!(await db.query('SELECT 1 FROM ai_knowledge_bases WHERE id = $1', [id])).rowCount) throw notFound('Base de conhecimento não encontrada.');   // F-13
+      return ({
       documents: (await db.query(
         `SELECT d.id, d.kind, d.title, d.source, d.chars, d.status, d.error, d.created_at, d.updated_at,
                 (SELECT count(*)::int FROM ai_chunks c WHERE c.document_id = d.id) AS chunks
            FROM ai_documents d WHERE d.kb_id = $1 ORDER BY d.created_at DESC`, [id],
       )).rows.map(r => ({ id: r.id, kind: r.kind, title: r.title, source: r.source, chars: r.chars, chunks: r.chunks, status: r.status, error: r.error, createdAt: r.created_at, updatedAt: r.updated_at })),
-    }));
+      });
+    });
   });
 
   app.get('/api/ai/documents/:id', guard, async req => {
