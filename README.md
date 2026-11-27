@@ -39,7 +39,7 @@ IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com Op
 ## Testes
 
 ```bash
-npm test   # 129 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 133 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
 Cobrem todos os módulos (contas e segurança, isolamento entre empresas no banco e na API, WhatsApp simulado de ponta a ponta,
@@ -55,4 +55,4 @@ uma verificação automática de RLS em todas as tabelas e um teste de desempenh
 
 [01 auditoria e plano](docs/01-auditoria-e-plano.md) · [02 base multiempresa](docs/02-fase2.md) · [03 WhatsApp](docs/03-fase3.md) ·
 [04 atendimento](docs/04-fase4.md) · [05 CRM](docs/05-fase5.md) · [06 chatbots](docs/06-fase6.md) · [07 IA](docs/07-fase7.md) ·
-[08 campanhas e agendadas](docs/08-fase8.md) · [09 relatórios, API e webhooks](docs/09-fase9.md) · [10 segurança e produção](docs/10-fase10.md)
+[08 campanhas e agendadas](docs/08-fase8.md) · [09 relatórios, API e webhooks](docs/09-fase9.md) · [10 segurança e produção](docs/10-fase10.md) · [11 pendências](docs/11-pendencias.md)

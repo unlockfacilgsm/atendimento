@@ -149,13 +149,15 @@ function Editor() {
     setEdges(es => addEdge({ ...c, id: `e-${uid()}` }, es.filter(e => !(e.source === c.source && e.sourceHandle === c.sourceHandle))));
     setSaveState('dirty');
   };
-  function addBlock(kind: BotNodeType) {
+  /** Clique na paleta: centro do canvas. Arrastar e soltar: onde o bloco foi solto (coordenadas da tela). */
+  function addBlock(kind: BotNodeType, dropAt?: { x: number; y: number }) {
     snapshot();
     // Centro da área do canvas (não da janela), para o bloco novo aparecer à vista.
     const box = canvasRef.current?.getBoundingClientRect();
-    const center = rf.screenToFlowPosition(box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+    const center = rf.screenToFlowPosition(dropAt ?? (box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 }));
     const nodeId = `${kind}-${uid()}`;
-    setNodes(ns => [...ns.map(n => ({ ...n, selected: false })), { id: nodeId, type: 'block', position: { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 }, data: { kind, config: BLOCKS[kind].defaults() }, selected: true }]);
+    const position = dropAt ? { x: center.x - 30, y: center.y - 20 } : { x: center.x - 120 + Math.random() * 40, y: center.y - 60 + Math.random() * 40 };
+    setNodes(ns => [...ns.map(n => ({ ...n, selected: false })), { id: nodeId, type: 'block', position, data: { kind, config: BLOCKS[kind].defaults() }, selected: true }]);
     setSelected(nodeId); setPanel('config'); setSaveState('dirty');
   }
   const updateConfig = (nodeId: string, config: Record<string, any>) => {
@@ -225,7 +227,8 @@ function Editor() {
                 const Icon = BLOCK_ICON[k];
                 const soon = BLOCKS[k].availableInPhase;
                 return (
-                  <button key={k} disabled={!!soon} onClick={() => addBlock(k)} title={soon ? `Disponível na Fase ${soon}` : BLOCKS[k].description}
+                  <button key={k} disabled={!!soon} onClick={() => addBlock(k)} title={soon ? `Disponível na Fase ${soon}` : `${BLOCKS[k].description} (clique ou arraste para o canvas)`}
+                    draggable={!soon} onDragStart={e => { e.dataTransfer.setData('application/x-bloco', k); e.dataTransfer.effectAllowed = 'move'; }}
                     className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text hover:bg-surface-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">
                     <Icon className="size-3.5 shrink-0" style={{ color: CATEGORY_COLOR[cat] }} /><span className="truncate">{BLOCKS[k].label}</span>{soon && <span className="ml-auto text-[9px] text-muted">F{soon}</span>}
                   </button>
@@ -236,7 +239,14 @@ function Editor() {
         </aside>
 
         {/* canvas */}
-        <div ref={canvasRef} className="relative min-w-0 flex-1">
+        <div ref={canvasRef} className="relative min-w-0 flex-1"
+          onDragOver={e => { if (e.dataTransfer.types.includes('application/x-bloco')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
+          onDrop={e => {
+            const kind = e.dataTransfer.getData('application/x-bloco') as BotNodeType;
+            if (!kind || !BLOCKS[kind] || kind === 'start') return;
+            e.preventDefault();
+            addBlock(kind, { x: e.clientX, y: e.clientY });
+          }}>
           <ReactFlow nodes={viewNodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
             onPaneClick={() => setSelected(null)} deleteKeyCode={['Delete', 'Backspace']} fitView minZoom={0.2} maxZoom={1.5}
             defaultEdgeOptions={{ type: 'smoothstep', style: { strokeWidth: 2 } }} proOptions={{ hideAttribution: true }} colorMode="system">
@@ -274,7 +284,7 @@ function Editor() {
             <div className="p-4 text-sm text-muted">
               <p className="font-medium text-text">Como montar</p>
               <ol className="mt-2 list-decimal space-y-1.5 pl-4">
-                <li>Clique em um bloco na lista à esquerda para adicioná-lo.</li>
+                <li>Clique em um bloco da lista à esquerda (ou arraste para o lugar certo) para adicioná-lo.</li>
                 <li>Arraste da bolinha de saída (direita) até outro bloco para ligar.</li>
                 <li>Clique em um bloco para configurá-lo aqui.</li>
                 <li>Use <b>Testar</b> para conversar com o robô sem enviar nada.</li>
