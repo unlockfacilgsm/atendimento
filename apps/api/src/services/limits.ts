@@ -74,6 +74,14 @@ export async function assertLimit(db: Db, tenantId: string, key: LimitKey, addin
   if (!plan) throw forbidden('Empresa sem assinatura.');
   const max = plan.limits[key];
   if (max === null || max === undefined) return;   // ilimitado
+  // F-02: trava por empresa+limite até o fim da transação. Duas requisições simultâneas
+  // passam uma de cada vez: a segunda só conta depois que a primeira gravou (ou desistiu).
+  // Por isso assertLimit deve ser chamado na MESMA transação que cria o registro.
+  // O limite mensal de mensagens fica de fora de propósito: travar cada envio serializaria todo o
+  // atendimento da empresa; ali uma diferença de poucas mensagens sob concorrência é aceitável.
+  if (key !== 'messages_month') {
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`limit:${tenantId}:${key}`]);
+  }
   const current = (await usageOf(db, tenantId, key)) ?? 0;
   if (current + adding > max) {
     throw limitReached(`Limite do plano atingido: ${LIMIT_KEYS[key]} (${max}). Faça upgrade do plano para continuar.`);
