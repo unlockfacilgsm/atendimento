@@ -19,6 +19,9 @@ async function main() {
     redis.disconnect();
     process.exit(0);
   };
+  // F-03: uma promessa rejeitada sem tratamento (ex.: banco fora no meio de uma tarefa) é registrada,
+  // não derruba o processo inteiro.
+  process.on('unhandledRejection', err => console.error('[api] erro não tratado:', (err as Error)?.message ?? err));
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
   process.on('SIGINT', () => void shutdown('SIGINT'));
 }

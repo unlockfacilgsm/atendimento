@@ -16,6 +16,18 @@ export const appPool = new pg.Pool(opts(config.db.app, 20));
 // systemPool: papel COM BYPASSRLS. Só login, painel do SaaS e tarefas internas.
 export const systemPool = new pg.Pool(opts(config.db.system, 10));
 
+// F-03: sem estes ouvintes, uma conexão ociosa derrubada (Postgres reiniciando, rede caindo)
+// vira 'error' sem tratamento e MATA o processo. Com eles, a conexão ruim é descartada,
+// as requisições em andamento recebem erro e o pool reconecta sozinho quando o banco volta.
+let lastPoolError = 0;
+for (const [name, pool] of [['app', appPool], ['system', systemPool]] as const) {
+  pool.on('error', err => {
+    const now = Date.now();
+    if (now - lastPoolError > 5000) console.error(`[db:${name}] conexão perdida: ${err.message}`);
+    lastPoolError = now;
+  });
+}
+
 export type Db = pg.PoolClient;
 
 /**

@@ -52,6 +52,9 @@ export async function buildApp() {
     global: true, max: 600, timeWindow: '1 minute',
     redis: config.isTest ? undefined : redis,
     nameSpace: 'rl:ip:',
+    // F-04: com o Redis fora, deixa passar em vez de responder 500 em tudo
+    // (o limite por empresa e os bloqueios de login continuam no banco/memória).
+    skipOnError: true,
     // Nos testes automáticos todas as requisições vêm do mesmo IP.
     allowList: () => config.isTest,
     errorResponseBuilder: (_req, ctx) => ({ statusCode: 429, error: 'rate_limited', message: `Muitas requisições. Tente de novo em ${Math.ceil(ctx.ttl / 1000)} s.` }),
@@ -79,14 +82,26 @@ export async function buildApp() {
     if ((err as { code?: string }).code === '23505') {
       return reply.code(409).send({ error: 'conflict', message: 'Registro duplicado.' });
     }
+    // Banco ou Redis fora do ar / reiniciando: 503 (temporário) em vez de 500.
+    const code = String((err as { code?: string }).code ?? '');
+    if (['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', '57P01', '57P02', '57P03', '08006', '08001'].includes(code)
+      || /Connection terminated|connection timeout|Connection is closed|max retries per request/i.test(err.message ?? '')) {
+      req.log.warn({ code }, 'serviço dependente indisponível');
+      return reply.code(503).header('retry-after', '5').send({ error: 'unavailable', message: 'Serviço temporariamente indisponível. Tente de novo em instantes.' });
+    }
     req.log.error({ err }, 'erro não tratado');
     return reply.code(500).send({ error: 'internal', message: 'Erro interno. Tente novamente.' });
   });
 
-  app.get('/api/health', async () => {
-    const db = await appPool.query('SELECT 1').then(() => 'ok').catch(() => 'down');
-    const cache = await redis.ping().then(() => 'ok').catch(() => 'down');
-    return { status: db === 'ok' && cache === 'ok' ? 'ok' : 'degraded', db, redis: cache, time: new Date().toISOString() };
+  // F-04: responde 503 quando o banco ou o Redis estão fora, para o balanceador/monitor perceber.
+  const within = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  app.get('/api/health', async (_req, reply) => {
+    const [db, cache] = await Promise.all([
+      within(appPool.query('SELECT 1'), 2000).then(() => 'ok', () => 'down'),
+      within(redis.ping(), 1000).then(() => 'ok', () => 'down'),
+    ]);
+    const ok = db === 'ok' && cache === 'ok';
+    return reply.code(ok ? 200 : 503).send({ status: ok ? 'ok' : 'degraded', db, redis: cache, time: new Date().toISOString() });
   });
 
   await app.register(authRoutes);

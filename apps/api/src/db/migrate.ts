@@ -13,6 +13,7 @@ async function connectWithRetry(connectionString: string, log: (m: string) => vo
   const end = Date.now() + waitMs;
   for (let attempt = 1; ; attempt++) {
     const client = new pg.Client({ connectionString });
+    client.on('error', err => log(`[migrate] conexão perdida: ${err.message}`));
     try {
       await client.connect();
       return client;
