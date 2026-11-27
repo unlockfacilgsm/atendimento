@@ -24,6 +24,10 @@ chmod 600 infra/.env.prod
 > **ENCRYPTION_KEY**: guarde uma cópia num cofre de senhas, **separada** dos backups. Sem ela não é possível ler as sessões de
 > WhatsApp, as chaves de IA e os segredos de webhook. Trocar depois exige reconectar os números e recadastrar as chaves.
 
+> **E-mail (obrigatório)**: códigos de cadastro, de entrada, recuperação de senha e convites saem pelo Resend.
+> Preencha `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (de um domínio **verificado** no Resend) e `REDIS_PASSWORD`.
+> Sem eles a API não sobe em produção. Passo a passo em `docs/12-correcoes-auditoria.md`.
+
 ## 3. Subir
 
 ```bash
