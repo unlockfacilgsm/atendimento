@@ -12,7 +12,8 @@
     "dev:api": "npm run dev -w @plataforma/api",
     "dev:web": "npm run dev -w @plataforma/web",
     "test": "npm run test -w @plataforma/api",
-    "typecheck": "npm run build:shared && npm run typecheck -w @plataforma/api && npm run typecheck -w @plataforma/web"
+    "typecheck": "npm run build:shared && npm run typecheck -w @plataforma/api && npm run typecheck -w @plataforma/web",
+    "ci": "npm run typecheck && npm test && npm run build -w @plataforma/web && npm audit --omit=dev --audit-level=high"
   },
   "engines": { "node": ">=22" }
 }

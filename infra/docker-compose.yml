@@ -5,7 +5,7 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: plataforma-pg
-    ports: ["5441:5432"]
+    ports: ["127.0.0.1:5441:5432"]   # só nesta máquina (F-15)
     environment:
       POSTGRES_DB: plataforma
       POSTGRES_USER: plataforma_owner
@@ -24,7 +24,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: plataforma-redis
-    ports: ["6381:6379"]
+    ports: ["127.0.0.1:6381:6379"]
     command: ["redis-server", "--appendonly", "yes"]
     volumes: [redisdata:/data]
     restart: unless-stopped
