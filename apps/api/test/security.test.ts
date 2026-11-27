@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from '../src/config.js';
 import { systemPool } from '../src/db/pool.js';
 import { storage } from '../src/lib/storage.js';
+import { guardedLookup } from '../src/lib/safe-fetch.js';
 import { runMaintenance } from '../src/services/maintenance.js';
 import { auth, createPlatformAdmin, getApp, signup, addMember, uniq } from './helpers.js';
 
@@ -27,6 +28,13 @@ describe('revisão de segurança (verificações automáticas)', () => {
     expect(roles.plataforma_system.rolsuper).toBe(false);
     const priv = (await systemPool.query(`SELECT has_table_privilege('plataforma_app', 'app.wa_auth', 'SELECT') AS wa_auth`)).rows[0];
     expect(priv.wa_auth).toBe(false);
+  });
+
+  it('DNS rebinding: nome que resolve para rede interna é recusado na hora de conectar', async () => {
+    const resolve = (host: string, all: boolean) => new Promise<{ err: any; addr: any }>(ok => guardedLookup(host, { all }, (err, addr) => ok({ err, addr })));
+    const local = await resolve('localhost', false);
+    expect(local.err?.code).toBe('EBLOCKED');
+    expect((await resolve('localhost', true)).err?.code).toBe('EBLOCKED');
   });
 
   it('cabeçalhos de segurança e erros sem detalhes internos', async () => {

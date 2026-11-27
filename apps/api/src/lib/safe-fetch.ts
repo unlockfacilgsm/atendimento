@@ -1,5 +1,7 @@
+import dns from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { Agent, fetch as undiciFetch, type RequestInit, type Response } from 'undici';
 import { config } from '../config.js';
 import { badRequest } from './errors.js';
 
@@ -21,6 +23,31 @@ export function isPrivateAddress(ip: string): boolean {
   return v === '::1' || v === '::' || v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80') || v.startsWith('ff');
 }
 
+type LookupCb = (err: NodeJS.ErrnoException | null, address?: string | dns.LookupAddress[], family?: number) => void;
+
+/**
+ * Resolução de DNS usada NA HORA DE CONECTAR: recusa se o nome apontar para rede interna.
+ * Fecha o "DNS rebinding" (o nome responde um IP público na conferência e um interno na conexão).
+ */
+export function guardedLookup(hostname: string, options: dns.LookupOptions, cb: LookupCb): void {
+  dns.lookup(hostname, { ...options, all: true }, (err, addrs) => {
+    if (err) return cb(err);
+    const list = addrs as dns.LookupAddress[];
+    if (!list.length || list.some(a => isPrivateAddress(a.address))) {
+      return cb(Object.assign(new Error(`Endereço interno bloqueado (${hostname})`), { code: 'EBLOCKED' }));
+    }
+    if (options?.all) cb(null, list);
+    else cb(null, list[0].address, list[0].family);
+  });
+}
+
+const publicAgent = new Agent({ connect: { lookup: guardedLookup as never }, connectTimeout: 10_000 });
+
+/** fetch para URLs informadas pelas empresas: em produção só conecta em IP público (conferido na conexão). */
+export function safeFetch(url: string | URL, init: RequestInit = {}): Promise<Response> {
+  return undiciFetch(url, config.aiAllowPrivateUrls ? init : { ...init, dispatcher: publicAgent });
+}
+
 /** Confere esquema e destino. allowPrivate libera rede interna (dev ou Ollama local autorizado). */
 export async function assertPublicUrl(raw: string, allowPrivate = config.aiAllowPrivateUrls): Promise<URL> {
   let url: URL;
@@ -40,7 +67,7 @@ export async function fetchPublicText(raw: string, maxBytes = 2 * 1024 * 1024): 
   let current = raw;
   for (let hop = 0; hop < 4; hop++) {
     const url = await assertPublicUrl(current);
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       redirect: 'manual', signal: AbortSignal.timeout(12_000),
       headers: { 'user-agent': 'Mozilla/5.0 (compatible; AtendimentoBot/1.0)', accept: 'text/html,text/plain;q=0.9,*/*;q=0.5' },
     }).catch(err => { throw badRequest(`Não foi possível acessar a página: ${(err as Error).message}`); });

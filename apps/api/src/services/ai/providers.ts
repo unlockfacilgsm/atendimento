@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { config } from '../../config.js';
-import { assertPublicUrl } from '../../lib/safe-fetch.js';
+import { assertPublicUrl, safeFetch } from '../../lib/safe-fetch.js';
 
 // Provedores de IA. Cada empresa usa a própria chave (cobrança direta com o provedor).
 //  - gemini: Google AI Studio (tem camada gratuita);
@@ -35,10 +35,10 @@ export const PROVIDER_PRESETS: Record<ProviderType, { label: string; defaultMode
 
 const estimateTokens = (s: string) => Math.ceil(s.length / 4);
 
-async function httpJson(url: string, init: RequestInit): Promise<any> {
-  let res: Response;
+async function httpJson(url: string, init: { method: string; headers: Record<string, string>; body: string }): Promise<any> {
+  let res: Awaited<ReturnType<typeof safeFetch>>;
   try {
-    res = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(config.aiTimeoutMs) });
+    res = await safeFetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(config.aiTimeoutMs) });
   } catch (err) {
     throw new ProviderError(`Sem resposta do provedor: ${(err as Error).message}`, true);
   }

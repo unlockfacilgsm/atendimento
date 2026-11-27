@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import type { WebhookEvent } from '@plataforma/shared';
 import { withSystem, type Db } from '../db/pool.js';
 import { decryptSecret } from '../lib/crypto.js';
-import { assertPublicUrl } from '../lib/safe-fetch.js';
+import { assertPublicUrl, safeFetch } from '../lib/safe-fetch.js';
 
 // Webhooks: o acontecimento grava a entrega na MESMA transação (se a transação desfizer, a entrega some junto;
 // se der certo, a entrega fica na fila até o destino responder 2xx). O worker entrega com assinatura HMAC
@@ -87,7 +87,7 @@ export async function deliverOne(d: Claimed): Promise<{ ok: boolean; status: num
   try {
     await assertPublicUrl(d.url);
     const secret = decryptSecret(d.secret_enc, webhookAad(d.tenant_id, d.webhook_id));
-    const res = await fetch(d.url, {
+    const res = await safeFetch(d.url, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
       headers: {
         'content-type': 'application/json', 'user-agent': 'Plataforma-Webhooks/1.0',
