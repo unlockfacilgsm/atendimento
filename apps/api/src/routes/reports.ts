@@ -78,11 +78,12 @@ async function overview(db: Db, tenantId: string, f: Filter) {
   );
   const daily = (await db.query(
     `WITH days AS (SELECT generate_series(($1::timestamptz AT TIME ZONE ${tz})::date, (($2::timestamptz AT TIME ZONE ${tz}) - interval '1 second')::date, interval '1 day')::date AS day)
-     SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
-            (SELECT count(*)::int FROM conversations c WHERE (c.created_at AT TIME ZONE ${tz})::date = d.day AND c.created_at >= $1 AND c.created_at < $2 ${convFilter}) AS created,
-            (SELECT count(*)::int FROM conversations c WHERE (c.closed_at AT TIME ZONE ${tz})::date = d.day AND c.closed_at >= $1 AND c.closed_at < $2 ${convFilter}) AS closed,
-            (SELECT count(*)::int FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE m.direction = 'in' AND (m.created_at AT TIME ZONE ${tz})::date = d.day AND m.created_at >= $1 AND m.created_at < $2 ${convFilter}) AS messages_in
-       FROM days d ORDER BY d.day`, params,
+        , cr AS (SELECT (c.created_at AT TIME ZONE ${tz})::date AS day, count(*)::int AS n FROM conversations c WHERE c.created_at >= $1 AND c.created_at < $2 ${convFilter} GROUP BY 1)
+        , cl AS (SELECT (c.closed_at AT TIME ZONE ${tz})::date AS day, count(*)::int AS n FROM conversations c WHERE c.closed_at >= $1 AND c.closed_at < $2 ${convFilter} GROUP BY 1)
+        , mi AS (SELECT (m.created_at AT TIME ZONE ${tz})::date AS day, count(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                  WHERE m.direction = 'in' AND m.created_at >= $1 AND m.created_at < $2 ${convFilter} GROUP BY 1)
+     SELECT to_char(d.day, 'YYYY-MM-DD') AS day, COALESCE(cr.n, 0) AS created, COALESCE(cl.n, 0) AS closed, COALESCE(mi.n, 0) AS messages_in
+       FROM days d LEFT JOIN cr ON cr.day = d.day LEFT JOIN cl ON cl.day = d.day LEFT JOIN mi ON mi.day = d.day ORDER BY d.day`, params,
   )).rows;
   const byHour = (await db.query(
     `SELECT extract(hour FROM m.created_at AT TIME ZONE ${tz})::int AS hour, count(*)::int AS n

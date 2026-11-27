@@ -8,6 +8,7 @@ import { WaManager } from './wa/manager.js';
 import { closeQueues } from './wa/queue.js';
 import { closeSimSubscriber } from './wa/sim-driver.js';
 import { startAttendanceJobs } from './services/attendance-jobs.js';
+import { startMaintenance } from './services/maintenance.js';
 
 // Processo separado da API: mantém as sessões de WhatsApp vivas mesmo quando a
 // API reinicia. Pode rodar em várias cópias (cada número fica com um só worker).
@@ -18,10 +19,21 @@ async function main() {
   console.log(`[worker] iniciando ${workerId} (driver: ${config.waDriver}, capacidade: ${config.waWorkerCapacity})`);
   await manager.start();
   const stopJobs = startAttendanceJobs(m => console.log(m));
+  const stopMaintenance = startMaintenance(m => console.log(m));
+  // Sinal de vida para o painel do SaaS (Sistema): some sozinho se o worker parar.
+  const beat = () => void redis.set(`worker:hb:${workerId}`, JSON.stringify({
+    id: workerId, at: new Date().toISOString(), sessions: manager.sessionCount, driver: config.waDriver,
+    rssMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(process.uptime()),
+  }), 'EX', 60).catch(() => {});
+  beat();
+  const hb = setInterval(beat, 15_000);
 
   const shutdown = async (signal: string) => {
     console.log(`[worker] ${signal}: encerrando sessões`);
     stopJobs();
+    stopMaintenance();
+    clearInterval(hb);
+    await redis.del(`worker:hb:${workerId}`).catch(() => {});
     await manager.stop();
     await closeQueues();
     await closeSimSubscriber();

@@ -46,6 +46,12 @@ export async function requeueSend(connectionId: string, tenantId: string, messag
   await enqueueSend(connectionId, tenantId, messageId);
 }
 
+/** Mensagens esperando na fila do número (monitoramento). */
+export async function sendQueueCounts(connectionId: string): Promise<{ waiting: number; delayed: number; failed: number }> {
+  const c = await queueFor(connectionId).getJobCounts('waiting', 'delayed', 'failed');
+  return { waiting: c.waiting ?? 0, delayed: c.delayed ?? 0, failed: c.failed ?? 0 };
+}
+
 export async function closeQueues(): Promise<void> {
   await Promise.all([...queues.values()].map(q => q.close()));
   queues.clear();

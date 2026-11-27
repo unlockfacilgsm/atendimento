@@ -26,6 +26,7 @@ import { campaignRoutes } from './routes/campaigns.js';
 import { integrationRoutes } from './routes/integrations.js';
 import { publicApiRoutes } from './routes/public-api.js';
 import { reportRoutes } from './routes/reports.js';
+import { systemRoutes } from './routes/system.js';
 import { openApiDocument } from './routes/openapi.js';
 import { attachRealtime } from './http/realtime.js';
 
@@ -70,6 +71,10 @@ export async function buildApp() {
       return reply.code(400).send({ error: 'bad_request', message: 'Requisição inválida.' });
     }
     if (fe.statusCode === 413) return reply.code(413).send({ error: 'too_large', message: 'Conteúdo grande demais.' });
+    // Qualquer outro erro do cliente detectado pelo Fastify (JSON malformado, cabeçalho inválido...): 4xx sem detalhes internos.
+    if (fe.statusCode && fe.statusCode >= 400 && fe.statusCode < 500) {
+      return reply.code(fe.statusCode).send({ error: 'bad_request', message: 'Requisição inválida.' });
+    }
     if ((err as { code?: string }).code === '23505') {
       return reply.code(409).send({ error: 'conflict', message: 'Registro duplicado.' });
     }
@@ -99,6 +104,7 @@ export async function buildApp() {
   await app.register(reportRoutes);
   await app.register(integrationRoutes);
   await app.register(publicApiRoutes);
+  await app.register(systemRoutes);
 
   const realtime = attachRealtime(app);
   app.addHook('onClose', async () => { await realtime.close(); });

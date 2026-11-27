@@ -1,0 +1,97 @@
+# Produção (um servidor). Uso, na raiz do projeto:
+#   cp infra/.env.prod.example infra/.env.prod   (e preencha)
+#   docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
+# Só o Caddy fica exposto (80/443). Banco, Redis e API ficam na rede interna.
+name: plataforma-prod
+
+x-app-env: &app-env
+  NODE_ENV: production
+  PORT: "3200"
+  WEB_ORIGIN: https://${DOMAIN}
+  DATABASE_URL_OWNER: postgres://plataforma_owner:${PG_OWNER_PASSWORD}@postgres:5432/plataforma
+  DATABASE_URL_APP: postgres://plataforma_app:${PG_APP_PASSWORD}@postgres:5432/plataforma
+  DATABASE_URL_SYSTEM: postgres://plataforma_system:${PG_SYSTEM_PASSWORD}@postgres:5432/plataforma
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+  STORAGE_DIR: /data/storage
+  PLATFORM_REQUIRE_TOTP: "1"
+  WA_DRIVER: baileys
+  WA_WORKER_CAPACITY: ${WA_WORKER_CAPACITY:-50}
+  AI_ALLOW_PRIVATE_URLS: ${AI_ALLOW_PRIVATE_URLS:-0}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: plataforma
+      POSTGRES_USER: plataforma_owner
+      POSTGRES_PASSWORD: ${PG_OWNER_PASSWORD}
+      APP_USER_PASSWORD: ${PG_APP_PASSWORD}
+      APP_SYSTEM_PASSWORD: ${PG_SYSTEM_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-roles-prod.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    healthcheck:
+      # Por TCP: durante a criação do banco o Postgres sobe temporariamente só no socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U plataforma_owner -d plataforma"]
+      interval: 10s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+    shm_size: 256mb
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+    restart: unless-stopped
+
+  api:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    image: plataforma-api
+    environment: *app-env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3200/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    volumes: [storage:/data/storage]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    image: plataforma-api
+    command: ["node", "dist/worker.js"]
+    environment: *app-env
+    volumes: [storage:/data/storage]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  web:
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: [caddydata:/data, caddyconfig:/config]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:
+  caddydata:
+  caddyconfig:

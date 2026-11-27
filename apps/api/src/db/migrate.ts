@@ -8,9 +8,25 @@ import path from 'node:path';
 // para dois processos não aplicarem ao mesmo tempo.
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../migrations');
 
+/** Conecta esperando o banco ficar pronto (ao subir tudo junto, o Postgres pode ainda estar iniciando). */
+async function connectWithRetry(connectionString: string, log: (m: string) => void, waitMs = 60_000): Promise<pg.Client> {
+  const end = Date.now() + waitMs;
+  for (let attempt = 1; ; attempt++) {
+    const client = new pg.Client({ connectionString });
+    try {
+      await client.connect();
+      return client;
+    } catch (err) {
+      await client.end().catch(() => {});
+      if (Date.now() > end) throw err;
+      if (attempt === 1 || attempt % 5 === 0) log(`[migrate] aguardando o banco: ${(err as Error).message}`);
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+}
+
 export async function migrate(connectionString: string, log = console.log): Promise<string[]> {
-  const client = new pg.Client({ connectionString });
-  await client.connect();
+  const client = await connectWithRetry(connectionString, log);
   const applied: string[] = [];
   try {
     await client.query('SELECT pg_advisory_lock(727001)');

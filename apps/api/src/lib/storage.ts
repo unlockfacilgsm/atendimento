@@ -29,4 +29,9 @@ export const storage = {
   async remove(tenantId: string, key: string): Promise<void> {
     await rm(resolveKey(tenantId, key), { force: true });
   },
+  /** Exclusão definitiva da empresa: apaga a pasta inteira dela. */
+  async removeTenant(tenantId: string): Promise<void> {
+    if (!/^[0-9a-f-]{36}$/.test(tenantId)) throw new Error('Empresa inválida');
+    await rm(path.join(root(), 'tenants', tenantId), { recursive: true, force: true });
+  },
 };

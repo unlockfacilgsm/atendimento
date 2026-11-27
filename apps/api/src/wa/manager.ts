@@ -182,6 +182,7 @@ class Session {
  */
 export class WaManager {
   private sessions = new Map<string, Session>();
+  get sessionCount(): number { return this.sessions.size; }
   private timer: NodeJS.Timeout | null = null;
   private sub: Redis | null = null;
   private ticking = false;

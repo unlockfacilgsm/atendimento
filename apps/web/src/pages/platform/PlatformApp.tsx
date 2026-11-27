@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { NavLink, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router';
-import { Building2, History, LayoutGrid, LogOut, Menu, Package, Shield, X } from 'lucide-react';
+import { Activity, Building2, History, LayoutGrid, LogOut, Menu, Package, Shield, X } from 'lucide-react';
 import { platformApi, errorMessage } from '../../lib/api';
 import { applyPrimary } from '../../lib/theme';
 import { Button, Card, Field, Input, LoadingBlock, cx } from '../../components/ui';
@@ -11,6 +11,7 @@ import { TenantDetailPage } from './TenantDetail';
 import { PlansPage } from './Plans';
 import { PlatformAuditPage } from './Audit';
 import { SecurityPage } from './Security';
+import { SystemPage } from './System';
 
 interface PlatformMe { user: { id: string; name: string; email: string }; totpEnabled: boolean }
 interface Ctx { me: PlatformMe | null; reload: () => Promise<void>; logout: () => Promise<void> }
@@ -60,6 +61,7 @@ const NAV = [
   { to: '/saas/empresas', label: 'Empresas', icon: Building2 },
   { to: '/saas/planos', label: 'Planos', icon: Package },
   { to: '/saas/auditoria', label: 'Auditoria', icon: History },
+  { to: '/saas/sistema', label: 'Sistema', icon: Activity },
   { to: '/saas/seguranca', label: 'Segurança', icon: Shield },
 ];
 
@@ -139,6 +141,7 @@ export function PlatformApp() {
           <Route path="planos" element={<PlansPage />} />
           <Route path="auditoria" element={<PlatformAuditPage />} />
           <Route path="seguranca" element={<SecurityPage />} />
+          <Route path="sistema" element={<SystemPage />} />
           <Route path="*" element={<Navigate to="/saas" replace />} />
         </Route>
       </Routes>

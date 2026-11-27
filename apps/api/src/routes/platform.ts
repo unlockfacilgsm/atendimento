@@ -230,7 +230,7 @@ export async function platformRoutes(app: FastifyInstance) {
   });
 
   // Exclusão: bloqueia na hora e mantém os dados pelo prazo de retenção (restaurável).
-  // A remoção definitiva será feita por um job de expurgo (Fase 10), após o prazo.
+  // A remoção definitiva é feita pela manutenção (services/maintenance.ts) quando o prazo acaba.
   app.delete('/api/platform/tenants/:id', guard, async req => {
     const { id } = parse(idParam, req.params);
     const { confirmSlug } = parse(z.object({ confirmSlug: z.string() }), req.body ?? {});

@@ -1,0 +1,36 @@
+# Porta de entrada em produção. DOMAIN vem do .env (ex.: app.suaempresa.com.br).
+# Com um domínio de verdade apontando para o servidor, o Caddy emite e renova o HTTPS sozinho.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API, documentação pública e tempo real (Socket.IO / WebSocket).
+	handle /api/* {
+		reverse_proxy api:3200 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	# Painel (aplicação de página única).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss://{$DOMAIN}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}

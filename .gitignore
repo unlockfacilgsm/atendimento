@@ -4,3 +4,6 @@ dist/
 *.log
 coverage/
 .data/
+.env.*
+!.env.example
+!.env.prod.example

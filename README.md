@@ -24,7 +24,7 @@ cp apps/api/.env.example apps/api/.env   # gere JWT_SECRET e ENCRYPTION_KEY (com
 npm run build:shared
 npm run seed                      # aplica migrations e cria os planos iniciais
 npm run create-platform-admin -w @plataforma/api -- admin@exemplo.com "Seu Nome" "SenhaForte123"
-npm run dev:api                   # http://localhost:3200  (Swagger em /api/docs)
+npm run dev:api                   # http://localhost:3200  (documentação da API pública em /api/v1/docs)
 npm run dev:web                   # http://localhost:5190
 npm run worker -w @plataforma/api # sessões de WhatsApp (processo separado)
 ```
@@ -39,13 +39,20 @@ IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com Op
 ## Testes
 
 ```bash
-npm test   # 122 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 129 testes de integração contra o banco plataforma_test (recriado a cada execução)
 ```
 
-Cobrem: cadastro, login, bloqueio por tentativas, rotação e reuso de refresh token, CSRF,
-troca de senha, pessoa em várias empresas, **isolamento entre empresas (API e RLS no banco)**,
-permissões, limites de plano, suspensão, exclusão com retenção, cobrança automática.
+Cobrem todos os módulos (contas e segurança, isolamento entre empresas no banco e na API, WhatsApp simulado de ponta a ponta,
+atendimento, CRM, chatbots, IA, campanhas, agendadas, API pública, webhooks com servidor HTTP real, relatórios, manutenção),
+uma verificação automática de RLS em todas as tabelas e um teste de desempenho com 30 mil mensagens.
 
-## Decisões de arquitetura
+## Produção, segurança e operação
 
-Ver [docs/01-auditoria-e-plano.md](docs/01-auditoria-e-plano.md) e [docs/02-fase2.md](docs/02-fase2.md) , [docs/03-fase3.md](docs/03-fase3.md) , [docs/04-fase4.md](docs/04-fase4.md) , [docs/05-fase5.md](docs/05-fase5.md) e [docs/06-fase6.md](docs/06-fase6.md).
+- Instalação, backups, monitoramento e atualização: [docs/INSTALACAO.md](docs/INSTALACAO.md)
+- Controles de segurança e riscos conhecidos: [docs/SEGURANCA.md](docs/SEGURANCA.md)
+
+## Relatórios de cada fase
+
+[01 auditoria e plano](docs/01-auditoria-e-plano.md) · [02 base multiempresa](docs/02-fase2.md) · [03 WhatsApp](docs/03-fase3.md) ·
+[04 atendimento](docs/04-fase4.md) · [05 CRM](docs/05-fase5.md) · [06 chatbots](docs/06-fase6.md) · [07 IA](docs/07-fase7.md) ·
+[08 campanhas e agendadas](docs/08-fase8.md) · [09 relatórios, API e webhooks](docs/09-fase9.md) · [10 segurança e produção](docs/10-fase10.md)
