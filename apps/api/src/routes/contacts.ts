@@ -70,7 +70,7 @@ const contactBody = z.object({
   observations: z.string().trim().max(5000).nullable().optional(),
   ownerUserId: z.string().uuid().nullable().optional(),
   departmentId: z.string().uuid().nullable().optional(),
-  customFields: z.record(z.unknown()).optional(),
+  customFields: z.record(z.string(), z.unknown()).optional(),
   optOut: z.boolean().optional(),
   tagIds: z.array(z.string().uuid()).optional(),
 });

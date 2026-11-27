@@ -1,3 +1,4 @@
+import { patchSchema } from '../lib/zod.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ALL_PERMISSIONS, emailSchema, passwordSchema, type Permission } from '@plataforma/shared';
@@ -195,7 +196,7 @@ export async function teamRoutes(app: FastifyInstance) {
 
   app.patch('/api/team/roles/:id', guard, async req => {
     const { id } = parse(idParam, req.params);
-    const body = parse(roleBody.partial(), req.body);
+    const body = parse(patchSchema(roleBody), req.body);
     const info = clientInfo(req);
     const out = await tdb(req, async (db, auth) => {
       const role = (await db.query('SELECT * FROM roles WHERE id = $1', [id])).rows[0];

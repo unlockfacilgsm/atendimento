@@ -52,14 +52,14 @@ Revisão feita na Fase 10 (26/11/2026). Os itens marcados com 🧪 têm teste au
 
 - Corrigido: `@fastify/swagger-ui` atualizado para 6.1.5 (a versão anterior trazia `@fastify/static` com falhas de caminho; importante
   porque a documentação da API é pública).
-- **Pendente: `zod` 3.x** (aviso GHSA-mrhx-c7xc-m3w5, consumo de memória ao validar coleções muito grandes). A correção só existe no zod 4,
-  que muda a validação do sistema todo. Mitigação atual: corpo limitado a 256 KB e todas as listas com `.max()`. Recomendação: migrar para
-  zod 4 numa tarefa própria.
+- `zod` migrado para a versão 4.6.7 (27/11/2026), resolvendo o aviso GHSA-mrhx-c7xc-m3w5. Na migração, os PATCH passaram a usar
+  `patchSchema` (no zod 4, `.partial()` aplica os valores padrão e um PATCH que mudava só a etapa zerava o valor da oportunidade — pego pelos testes).
+- `npm audit` de produção: **0 vulnerabilidades**.
 
 ## Riscos conhecidos / depende da operação
 
-- **DNS rebinding** na busca de páginas para a base de conhecimento: o nome é conferido e resolvido de novo na conexão. Mitigação recomendada
-  em produção: firewall de saída do contêiner bloqueando faixas privadas (ex.: `iptables -I DOCKER-USER -s <rede-docker> -d 10.0.0.0/8 -j DROP`, idem 172.16/12, 192.168/16, 169.254/16).
+- ~~DNS rebinding~~ **corrigido (27/11/2026)**: as conexões para endereços informadas pelas empresas (páginas da IA, provedores de IA,
+  webhooks) conferem o IP no momento de conectar (resolução de DNS própria no `undici`), não só antes. 🧪
 - **WhatsApp não oficial (Baileys)**: risco de bloqueio do número pelo WhatsApp em uso abusivo. Campanhas têm fila com intervalo, limite
   diário e pausa automática, mas a responsabilidade pelo conteúdo e pelo consentimento é da empresa cliente.
 - Backups fora do servidor e guarda da `ENCRYPTION_KEY` são responsabilidade de quem opera (ver INSTALACAO.md).

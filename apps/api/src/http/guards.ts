@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { ZodTypeAny, output } from 'zod';
+import type { ZodType, output } from 'zod';
 import type { Permission } from '@plataforma/shared';
 import { config } from '../config.js';
 import { withTenant, type Db } from '../db/pool.js';
@@ -68,7 +68,7 @@ export function clientInfo(req: FastifyRequest): ClientInfo {
   return { ip: req.ip ?? null, userAgent: (req.headers['user-agent'] as string | undefined) ?? null };
 }
 
-export function parse<S extends ZodTypeAny>(schema: S, data: unknown): output<S> {
+export function parse<S extends ZodType>(schema: S, data: unknown): output<S> {
   const r = schema.safeParse(data);
   if (!r.success) {
     const first = r.error.issues[0];

@@ -9,7 +9,7 @@ import { clientInfo, parse, requireTenant, tdb, tenantAuth } from '../http/guard
 
 const idParam = z.object({ id: z.string().uuid() });
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário no formato HH:MM');
-const hours = z.record(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([time, time])).max(4)).nullable();
+const hours = z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([time, time])).max(4)).nullable();
 
 const deptBody = z.object({
   name: z.string().trim().min(2).max(60),

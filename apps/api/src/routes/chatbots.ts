@@ -18,7 +18,7 @@ const graphSchema = z.object({
   nodes: z.array(z.object({
     id: z.string().min(1).max(60), type: z.enum(nodeTypes),
     position: z.object({ x: z.number().finite(), y: z.number().finite() }),
-    data: z.record(z.unknown()).default({}),
+    data: z.record(z.string(), z.unknown()).default({}),
   })).max(300),
   edges: z.array(z.object({ id: z.string().min(1).max(120), source: z.string().max(60), sourceHandle: z.string().max(60), target: z.string().max(60) })).max(600),
 });
@@ -278,7 +278,7 @@ export async function chatbotRoutes(app: FastifyInstance) {
       graph: graphSchema,
       state: z.any().optional(),
       event: z.discriminatedUnion('type', [z.object({ type: z.literal('start') }), z.object({ type: z.literal('message'), text: z.string().max(2000) }), z.object({ type: z.literal('timeout') })]),
-      contact: z.object({ name: z.string().max(80).default('Cliente Teste'), tagIds: z.array(z.string().uuid()).default([]), hasPurchase: z.boolean().default(false) }).default({}),
+      contact: z.object({ name: z.string().max(80).default('Cliente Teste'), tagIds: z.array(z.string().uuid()).default([]), hasPurchase: z.boolean().default(false) }).prefault({}),
       now: z.string().datetime().optional(),
     }), req.body);
     const auth = tenantAuth(req);

@@ -1,3 +1,4 @@
+import { patchSchema } from '../lib/zod.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticator } from 'otplib';
@@ -338,7 +339,7 @@ export async function platformRoutes(app: FastifyInstance) {
 
   app.patch('/api/platform/plans/:id', guard, async req => {
     const { id } = parse(idParam, req.params);
-    const b = parse(planBody.omit({ key: true }).partial(), req.body);
+    const b = parse(patchSchema(planBody.omit({ key: true })), req.body);
     const a = actor(req);
     await withSystem(async db => {
       const r = await db.query(

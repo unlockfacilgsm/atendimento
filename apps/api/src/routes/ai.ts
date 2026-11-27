@@ -35,7 +35,7 @@ const handoffSchema = z.object({
   message: z.string().max(1000).default(''),
   onUnknown: z.boolean().default(true),
 });
-const hoursSchema = z.record(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([z.string().regex(/^\d\d:\d\d$/), z.string().regex(/^\d\d:\d\d$/)])).max(4));
+const hoursSchema = z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([z.string().regex(/^\d\d:\d\d$/), z.string().regex(/^\d\d:\d\d$/)])).max(4));
 const agentSchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500).default(''),
@@ -55,7 +55,7 @@ const agentSchema = z.object({
   hoursMode: z.enum(['always', 'inside', 'outside']).default('always'),
   businessHours: hoursSchema.nullable().default(null),
   knowledgeBaseIds: z.array(z.string().uuid()).max(10).default([]),
-  handoff: handoffSchema.default({}),
+  handoff: handoffSchema.prefault({}),
   autoStart: z.boolean().default(false),
   connectionIds: z.array(z.string().uuid()).default([]),
 });

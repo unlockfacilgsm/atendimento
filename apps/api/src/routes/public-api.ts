@@ -23,7 +23,7 @@ const contactFields = z.object({
   company: z.string().trim().max(120).nullable().optional(),
   city: z.string().trim().max(80).nullable().optional(),
   state: z.string().trim().max(40).nullable().optional(),
-  customFields: z.record(z.unknown()).optional(),
+  customFields: z.record(z.string(), z.unknown()).optional(),
   optOut: z.boolean().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(50).optional(),            // nomes; cria as que não existirem
   removeTags: z.array(z.string().trim().min(1).max(40)).max(50).optional(),

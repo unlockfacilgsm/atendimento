@@ -25,7 +25,8 @@ describe('desempenho com volume', () => {
        SELECT $1, cv.id, $2, CASE WHEN g % 2 = 0 THEN 'in' ELSE 'out' END, CASE WHEN g % 2 = 0 THEN 'contact' ELSE 'system' END, 'text',
               'Mensagem de teste número ' || g, 'delivered', cv.created_at + (g || ' seconds')::interval
          FROM conversations cv, generate_series(1, 20) g WHERE cv.tenant_id = $1`, [t, conn]);
-    await systemPool.query('ANALYZE contacts, conversations, messages');
+    // Estatísticas do banco inteiro (os outros arquivos de teste acabaram de criar muitos dados; em produção o autovacuum faz isso).
+    await systemPool.query('ANALYZE');
 
     const app = await getApp();
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());

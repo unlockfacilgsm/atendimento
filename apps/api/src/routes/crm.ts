@@ -1,3 +1,4 @@
+import { patchSchema } from '../lib/zod.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { hexColor } from '@plataforma/shared';
@@ -20,7 +21,7 @@ const stageBody = z.object({
     addTagIds: z.array(z.string().uuid()).max(20).default([]),
     removeTagIds: z.array(z.string().uuid()).max(20).default([]),
     message: z.string().trim().max(2000).default(''),
-  }).default({}),
+  }).prefault({}),
 });
 
 const dealBody = z.object({
@@ -33,7 +34,7 @@ const dealBody = z.object({
   ownerUserId: z.string().uuid().nullable().optional(),
   departmentId: z.string().uuid().nullable().optional(),
   notes: z.string().trim().max(5000).nullable().optional(),
-  customFields: z.record(z.unknown()).optional(),
+  customFields: z.record(z.string(), z.unknown()).optional(),
   tagIds: z.array(z.string().uuid()).optional(),
 });
 
@@ -247,7 +248,7 @@ export async function crmRoutes(app: FastifyInstance) {
 
   app.patch('/api/deals/:id', crm, async req => {
     const { id } = parse(idParam, req.params);
-    const b = parse(dealBody.omit({ pipelineId: true, contactId: true }).partial().extend({
+    const b = parse(patchSchema(dealBody.omit({ pipelineId: true, contactId: true })).extend({
       position: z.number().finite().optional(),
       lostReason: z.string().trim().max(300).nullable().optional(),
     }), req.body);
