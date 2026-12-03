@@ -104,9 +104,22 @@ test('primeiros passos: departamento e robô criados aparecem concluídos', asyn
   await expect(page.getByRole('link', { name: /primeiro robô/ }).locator('svg.text-success')).toBeVisible();
 });
 
-test('robô criado no painel responde sozinho à primeira mensagem', async ({ page }) => {
+test('editor de fluxos só abre no computador', async ({ page, isMobile }) => {
   await login(page, 'dono');
   await page.goto('/chatbots');
+  const edit = page.getByRole('button', { name: 'Editar' }).first(), notice = page.getByText(/abra o Jarvis em um computador/i);
+  await expect(isMobile ? notice : edit).toBeVisible();
+  await expect(isMobile ? edit : notice).toBeHidden();
+  await page.goto(`/chatbots/${state().chatbotId}`);
+  await expect(page.getByText('Edição só no computador')).toBeVisible({ visible: isMobile });
+  await expect(page.locator('.react-flow')).toBeVisible({ visible: !isMobile });
+  await settle(page);
+});
+
+test('robô criado no painel responde sozinho à primeira mensagem', async ({ page, isMobile }) => {
+  await login(page, 'dono');
+  await page.goto('/chatbots');
+  test.skip(isMobile, 'fluxos só são criados no computador');
   await page.getByRole('button', { name: /Novo chatbot/ }).first().click();
   await page.getByRole('dialog').getByLabel('Nome').fill(`Robô ${uniq()}`);
   await page.getByRole('button', { name: 'Criar e editar' }).click();

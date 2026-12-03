@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bot, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 import { TRIGGER_TYPES, type TriggerType } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
+import { isMobileDevice } from '../../../lib/device';
 import { fmtRelative } from '../../../lib/format';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Modal, PageHeader, Select, Switch, useToast } from '../../../components/ui';
 
@@ -17,6 +18,7 @@ export function ChatbotsPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
+  const [mobile] = useState(isMobileDevice);
   const q = useQuery({ queryKey: ['chatbots'], queryFn: () => api.get<{ chatbots: ChatbotRow[] }>('/api/chatbots') });
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<ChatbotRow | null>(null);
@@ -28,7 +30,7 @@ export function ChatbotsPage() {
   });
   const clone = useMutation({
     mutationFn: (b: ChatbotRow) => api.post<{ id: string }>(`/api/chatbots/${b.id}/clone`),
-    onSuccess: r => { refresh(); navigate(`/chatbots/${r.id}`); }, onError: e => toast('error', errorMessage(e)),
+    onSuccess: r => { refresh(); if (mobile) toast('success', 'Chatbot duplicado.'); else navigate(`/chatbots/${r.id}`); }, onError: e => toast('error', errorMessage(e)),
   });
   const del = useMutation({
     mutationFn: (b: ChatbotRow) => api.del(`/api/chatbots/${b.id}`),
@@ -44,11 +46,12 @@ export function ChatbotsPage() {
   return (
     <div className="animate-in">
       <PageHeader title="Chatbots" description="Fluxos automáticos montados com blocos. O robô responde até um atendente assumir."
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Novo chatbot</Button>} />
+        actions={!mobile && <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Novo chatbot</Button>} />
+      {mobile && <p className="mb-4 rounded-lg border border-border bg-surface p-3 text-sm text-muted">Para criar ou editar fluxos, abra o Jarvis em um computador.</p>}
       {categories.length > 0 && <Select className="mb-4 w-56" value={category} onChange={e => setCategory(e.target.value)}><option value="">Todas as categorias</option>{categories.map(c => <option key={c} value={c}>{c}</option>)}</Select>}
       {shown.length === 0 ? (
         <Card><EmptyState icon={<Bot className="size-5" />} title="Nenhum chatbot" description="Comece com o modelo de menu (Comercial, Suporte, Financeiro, Falar com atendente) e ajuste no editor."
-          action={<Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Criar chatbot</Button>} /></Card>
+          action={!mobile && <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Criar chatbot</Button>} /></Card>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {shown.map(b => (
@@ -71,7 +74,7 @@ export function ChatbotsPage() {
                 {b.category && <Badge>{b.category}</Badge>}
               </div>
               <div className="mt-auto flex gap-1 pt-3">
-                <Button size="sm" icon={<Pencil className="size-4" />} onClick={() => navigate(`/chatbots/${b.id}`)}>Editar</Button>
+                {!mobile && <Button size="sm" icon={<Pencil className="size-4" />} onClick={() => navigate(`/chatbots/${b.id}`)}>Editar</Button>}
                 <Button size="sm" variant="ghost" title="Duplicar" onClick={() => clone.mutate(b)}><Copy className="size-4" /></Button>
                 <Button size="sm" variant="ghost" title="Excluir" onClick={() => setDeleting(b)}><Trash2 className="size-4" /></Button>
                 <span className="ml-auto self-center text-[11px] text-muted">editado {fmtRelative(b.updated_at)}</span>

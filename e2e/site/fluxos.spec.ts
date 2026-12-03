@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { monitor } from '../support/audit';
-import { prepare } from '../support/site';
+import { prepare, SCREENS } from '../support/site';
 
 // Compra, login e Central com respostas simuladas: nenhum pagamento, mensagem ou dado real.
 test('compra até o PIX e entrega', async ({ page }) => {
@@ -37,3 +37,12 @@ test('Central abre conversa e envia resposta', async ({ page }) => {
   await box.press('Enter');
   await expect.poll(() => sent.join()).toContain('Resposta de teste');
 });
+
+for (const [device, width] of [['celular', 390], ['computador', 1366]] as const) {
+  test(`fluxo do robô da Central no ${device}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await prepare(page, SCREENS.find(s => s.name === 'central kb')!);
+    await expect(page.getByText('Edição só no computador')).toBeVisible({ visible: width < 768 });
+    await expect(page.locator('#fx-stage')).toBeVisible({ visible: width >= 768 });
+  });
+}

@@ -6,11 +6,12 @@ import {
   type Connection, type Edge, type EdgeChange, type Node, type NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { AlertTriangle, ArrowLeft, Check, Copy, FlaskConical, History, ListChecks, Redo2, Rocket, Settings2, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Copy, FlaskConical, History, ListChecks, Monitor, Redo2, Rocket, Settings2, Trash2, Undo2 } from 'lucide-react';
 import { BLOCKS, BLOCK_ORDER, TRIGGER_TYPES, validateGraph, type BotGraph, type BotNodeType, type GraphIssue } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
+import { isMobileDevice } from '../../../lib/device';
 import { fmtDateTime } from '../../../lib/format';
-import { Badge, Button, Field, Input, LoadingBlock, Modal, Select, Switch, Textarea, cx, useToast } from '../../../components/ui';
+import { Badge, Button, EmptyState, Field, Input, LoadingBlock, Modal, Select, Switch, Textarea, cx, useToast } from '../../../components/ui';
 import { BLOCK_ICON, BlockNode, CATEGORY_COLOR, type BlockData } from './BlockNode';
 import { NodeConfig, type Options } from './NodeConfig';
 import { Simulator } from './Simulator';
@@ -38,6 +39,18 @@ function toGraph(nodes: Node[], edges: Edge[]): BotGraph {
 }
 
 export function ChatbotEditorPage() {
+  const navigate = useNavigate();
+  // Decidido só ao abrir: redimensionar a janela no meio da edição não pode fechar o editor.
+  const [mobile] = useState(isMobileDevice);
+  if (mobile) {
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <EmptyState icon={<Monitor className="size-5" />} title="Edição só no computador"
+          description="Não é possível editar fluxos de chatbot em celulares e tablets. Abra o Jarvis em um computador."
+          action={<Button onClick={() => navigate('/chatbots')}>Voltar aos chatbots</Button>} />
+      </div>
+    );
+  }
   return <ReactFlowProvider><Editor /></ReactFlowProvider>;
 }
 
