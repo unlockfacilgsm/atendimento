@@ -14,7 +14,7 @@ import type { ClientInfo } from './auth.js';
 // gravamos uma linha com hash impossível de acertar, para que respostas, limites e
 // tempos sejam iguais — ninguém descobre se um e-mail tem conta.
 
-export type CodePurpose = 'signup' | 'login' | 'reset';
+export type CodePurpose = 'signup' | 'login' | 'reset' | 'invite';
 
 export interface Challenge {
   challengeId: string;

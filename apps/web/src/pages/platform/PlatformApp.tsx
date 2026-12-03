@@ -86,7 +86,7 @@ function PlatformShell() {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="animate-in absolute inset-y-0 left-0 flex w-64 flex-col border-r border-border bg-surface">
+          <aside role="dialog" aria-modal="true" aria-label="Menu" className="animate-in absolute inset-y-0 left-0 flex w-64 flex-col border-r border-border bg-surface">
             <div className="flex items-center justify-between pr-2">{brand}<button className="p-2 text-muted cursor-pointer" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="size-5" /></button></div>{nav}
           </aside>
         </div>
@@ -104,7 +104,7 @@ function PlatformShell() {
             A verificação em duas etapas está desativada. <NavLink to="/saas/seguranca" className="font-medium underline">Ativar agora</NavLink> (obrigatória em produção).
           </div>
         )}
-        <main className="flex-1 overflow-y-auto"><div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8"><Outlet /></div></main>
+        <main className="flex-1 overflow-y-auto" tabIndex={0}><div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8"><Outlet /></div></main>
       </div>
     </div>
   );

@@ -59,13 +59,13 @@ export function SidePanel({ conversation: c, overlay, onClose }: { conversation:
           </div>
         ) : (
           <p className="mt-3 flex items-center gap-1 font-semibold text-text">{c.contact.name}
-            {can('contacts.manage') && <button onClick={() => setEditing(true)} className="rounded p-1 text-muted hover:text-text cursor-pointer" aria-label="Editar nome"><Pencil className="size-3.5" /></button>}
+            {can('contacts.manage') && <button onClick={() => setEditing(true)} className="rounded p-1.5 text-muted hover:text-text cursor-pointer" aria-label="Editar nome"><Pencil className="size-3.5" /></button>}
           </p>
         )}
         {c.contact.pushName && c.contact.pushName !== c.contact.name && <p className="text-xs text-muted">No WhatsApp: {c.contact.pushName}</p>}
         {c.contact.phone && (
           <button onClick={() => { void navigator.clipboard?.writeText(`+${c.contact.phone}`); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-            className="mt-1 inline-flex items-center gap-1 text-sm text-muted hover:text-text cursor-pointer">+{c.contact.phone}{copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}</button>
+            className="mt-0.5 inline-flex min-h-6 items-center gap-1 text-sm text-muted hover:text-text cursor-pointer">+{c.contact.phone}{copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}</button>
         )}
       </div>
 

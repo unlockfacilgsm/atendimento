@@ -58,7 +58,7 @@ export function CrmSection({ contactId, contactName }: { contactId: string; cont
         </section>
       )}
       {c && !(filled.length > 0 || c.email || c.company || c.observations) && can('contacts.manage') && (
-        <section className="border-b border-border px-5 py-3"><button onClick={() => setEditContact(true)} className="text-xs text-primary hover:underline cursor-pointer">Completar ficha do cliente</button></section>
+        <section className="border-b border-border px-5 py-3"><button onClick={() => setEditContact(true)} className="py-1.5 text-xs text-primary hover:underline cursor-pointer">Completar ficha do cliente</button></section>
       )}
 
       <section className="border-b border-border px-5 py-4">

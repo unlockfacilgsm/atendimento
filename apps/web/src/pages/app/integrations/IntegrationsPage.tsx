@@ -21,7 +21,7 @@ export function IntegrationsPage() {
   return (
     <div className="animate-in">
       <PageHeader title="Integrações" description="Conecte seu sistema (loja, ERP, site) pela API e receba os acontecimentos em tempo real por webhooks."
-        actions={<a href="/api/v1/docs" target="_blank" rel="noreferrer"><Button variant="secondary" icon={<BookOpen className="size-4" />}>Documentação da API</Button></a>} />
+        actions={<Button variant="secondary" icon={<BookOpen className="size-4" />} onClick={() => window.open('/api/v1/docs', '_blank', 'noopener')}>Documentação da API</Button>} />
       {!enabled ? (
         <Card className="p-5 text-sm text-muted">API e webhooks fazem parte dos planos Profissional e Empresarial.</Card>
       ) : (<>

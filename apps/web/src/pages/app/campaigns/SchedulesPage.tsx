@@ -76,15 +76,15 @@ function CalendarView({ onOpen, onNew }: { onOpen: (s: Scheduled) => void; onNew
             const e = byDay.get(key(d));
             const other = d.getMonth() !== month.getMonth();
             return (
-              <div key={d.toISOString()} className={cx('group min-h-24 bg-surface p-1.5', other && 'opacity-50')}>
+              <div key={d.toISOString()} className={cx('group min-h-24 bg-surface p-1.5', other && 'opacity-75')}>
                 <div className="flex items-center justify-between">
                   <span className={cx('flex size-6 items-center justify-center rounded-full', key(d) === today && 'bg-primary text-white')}>{d.getDate()}</span>
-                  <button className="hidden text-muted hover:text-primary group-hover:block" onClick={() => { const x = new Date(d); x.setHours(9, 0, 0, 0); onNew(x); }} aria-label="Agendar neste dia"><Plus className="size-3.5" /></button>
+                  <button className="hidden size-6 shrink-0 items-center justify-center text-muted hover:text-primary group-hover:flex" onClick={() => { const x = new Date(d); x.setHours(9, 0, 0, 0); onNew(x); }} aria-label="Agendar neste dia"><Plus className="size-3.5" /></button>
                 </div>
                 <div className="mt-1 space-y-0.5">
                   {e?.c.map(c => <div key={c.id} className="truncate rounded bg-[color-mix(in_srgb,var(--warning)_15%,transparent)] px-1 text-warning" title={`Campanha: ${c.name}`}><Megaphone className="mr-0.5 inline size-3" />{c.name}</div>)}
                   {e?.s.slice(0, 4).map(s => (
-                    <button key={s.id} onClick={() => onOpen(s)} className={cx('block w-full truncate rounded px-1 text-left', s.status === 'failed' ? 'bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger' : s.status === 'sent' ? 'text-muted line-through' : 'bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-primary')}>
+                    <button key={s.id} onClick={() => onOpen(s)} className={cx('block w-full truncate rounded px-1 py-1 text-left', s.status === 'failed' ? 'bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger' : s.status === 'sent' ? 'text-muted line-through' : 'bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-primary')}>
                       {hm(s.sendAt)} {s.contactName || `+${s.phone}`}
                     </button>
                   ))}
@@ -112,7 +112,7 @@ function ListView({ onOpen }: { onOpen: (s: Scheduled) => void }) {
   return (
     <Card>
       <div className="flex gap-1 border-b border-border p-2">
-        {(['pending', 'sent', 'failed', 'cancelled'] as const).map(s => <button key={s} onClick={() => setStatus(s)} className={cx('rounded-lg px-3 py-1 text-[13px]', status === s ? 'bg-surface-2 font-medium text-text' : 'text-muted')}>{STATUS[s][0]}</button>)}
+        {(['pending', 'sent', 'failed', 'cancelled'] as const).map(s => <button key={s} aria-pressed={status === s} onClick={() => setStatus(s)} className={cx('rounded-lg px-3 py-1 text-[13px]', status === s ? 'bg-surface-2 font-medium text-text' : 'text-muted')}>{STATUS[s][0]}</button>)}
       </div>
       {q.isLoading ? <LoadingBlock /> : q.error ? <ErrorBlock error={q.error} /> : q.data!.scheduled.length === 0 ? (
         <EmptyState icon={<CalendarClock className="size-5" />} title="Nada aqui" />

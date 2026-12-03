@@ -75,10 +75,10 @@ function ContactsTab() {
         <Button icon={<Plus className="size-4" />} onClick={() => setOpen('new')}>Novo contato</Button>
       </div>
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Select value={tagId} onChange={e => { setTagId(e.target.value); setPage(0); }}><option value="">Todas as etiquetas</option>{tags.data?.tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-        <Select value={ownerId} onChange={e => { setOwnerId(e.target.value); setPage(0); }}><option value="">Qualquer responsável</option><option value="none">Sem responsável</option>{members.data?.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
-        <Select value={inactive} onChange={e => { setInactive(e.target.value); setPage(0); }}><option value="">Qualquer última interação</option><option value="7">Sem conversar há 7+ dias</option><option value="30">Sem conversar há 30+ dias</option><option value="90">Sem conversar há 90+ dias</option></Select>
-        <Select value={deal} onChange={e => { setDeal(e.target.value); setPage(0); }}><option value="">Com ou sem oportunidade</option><option value="yes">Com oportunidade aberta</option><option value="no">Sem oportunidade aberta</option></Select>
+        <Select aria-label="Etiqueta" value={tagId} onChange={e => { setTagId(e.target.value); setPage(0); }}><option value="">Todas as etiquetas</option>{tags.data?.tags.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
+        <Select aria-label="Responsável" value={ownerId} onChange={e => { setOwnerId(e.target.value); setPage(0); }}><option value="">Qualquer responsável</option><option value="none">Sem responsável</option>{members.data?.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+        <Select aria-label="Última interação" value={inactive} onChange={e => { setInactive(e.target.value); setPage(0); }}><option value="">Qualquer última interação</option><option value="7">Sem conversar há 7+ dias</option><option value="30">Sem conversar há 30+ dias</option><option value="90">Sem conversar há 90+ dias</option></Select>
+        <Select aria-label="Oportunidade" value={deal} onChange={e => { setDeal(e.target.value); setPage(0); }}><option value="">Com ou sem oportunidade</option><option value="yes">Com oportunidade aberta</option><option value="no">Sem oportunidade aberta</option></Select>
       </div>
 
       {selected.size > 0 && (
@@ -99,14 +99,14 @@ function ContactsTab() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead className="text-left text-xs text-muted"><tr className="border-b border-border">
-                <th className="w-10 px-3 py-2.5"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={allSelected} onChange={e => setSelected(e.target.checked ? new Set([...selected, ...contacts.map(c => c.id)]) : new Set([...selected].filter(id => !contacts.some(c => c.id === id))))} aria-label="Selecionar todos" /></th>
+                <th className="w-10 px-3 py-2.5"><label className="-m-2 inline-flex cursor-pointer p-2"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={allSelected} onChange={e => setSelected(e.target.checked ? new Set([...selected, ...contacts.map(c => c.id)]) : new Set([...selected].filter(id => !contacts.some(c => c.id === id))))} aria-label="Selecionar todos" /></label></th>
                 <th className="px-3 py-2.5 font-medium">Contato</th><th className="px-3 py-2.5 font-medium">Etiquetas</th><th className="px-3 py-2.5 font-medium">Responsável</th>
                 <th className="px-3 py-2.5 font-medium">Origem</th><th className="px-3 py-2.5 font-medium">Última interação</th>
               </tr></thead>
               <tbody className="divide-y divide-border">
                 {contacts.map(c => (
                   <tr key={c.id} className={cx('hover:bg-surface-2', selected.has(c.id) && 'bg-surface-2')}>
-                    <td className="px-3 py-2.5"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={selected.has(c.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(c.id) : n.delete(c.id); return n; })} aria-label={`Selecionar ${c.name}`} /></td>
+                    <td className="px-3 py-2.5"><label className="-m-2 inline-flex cursor-pointer p-2"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={selected.has(c.id)} onChange={e => setSelected(s => { const n = new Set(s); e.target.checked ? n.add(c.id) : n.delete(c.id); return n; })} aria-label={`Selecionar ${c.name}`} /></label></td>
                     <td className="px-3 py-2.5">
                       <button onClick={() => setOpen(c.id)} className="flex items-center gap-2.5 text-left cursor-pointer">
                         {c.avatarUrl ? <img src={c.avatarUrl} alt="" className="size-8 rounded-full object-cover" /> : <Avatar name={c.name} size={32} />}
@@ -131,7 +131,7 @@ function ContactsTab() {
           </div>
         )}
       </Card>
-      <p className="mt-2 text-xs text-muted">{total} contato(s){can('team.manage') && <> · <button className="underline cursor-pointer" onClick={() => setBulk('portfolio')}>Transferir carteira de um vendedor</button></>}</p>
+      <p className="mt-2 text-xs text-muted">{total} contato(s){can('team.manage') && <> · <button className="py-1.5 underline cursor-pointer" onClick={() => setBulk('portfolio')}>Transferir carteira de um vendedor</button></>}</p>
 
       {open && <ContactModal contactId={open === 'new' ? null : open} onClose={() => setOpen(null)} onSaved={() => void qc.invalidateQueries({ queryKey: ['contacts'] })} />}
       {importing && <ImportModal onClose={() => setImporting(false)} onDone={() => void qc.invalidateQueries({ queryKey: ['contacts'] })} />}

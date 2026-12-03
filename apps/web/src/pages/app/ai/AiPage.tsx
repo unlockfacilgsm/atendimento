@@ -163,7 +163,7 @@ function AgentModal({ agent, onClose }: { agent: Agent | null; onClose: () => vo
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button loading={save.isPending} disabled={f.name.trim().length < 2} onClick={() => save.mutate()}>Salvar</Button></>}>
       <div className="mb-4 flex flex-wrap gap-1">
         {([['perfil', 'Perfil'], ['conhecimento', 'Conhecimento'], ['regras', 'Regras e horário'], ['testar', 'Testar']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setSection(k)} className={cx('rounded-lg px-3 py-1.5 text-[13px] font-medium', section === k ? 'bg-primary text-white' : 'text-muted hover:bg-surface-2')}>{l}</button>
+          <button key={k} aria-pressed={section === k} onClick={() => setSection(k)} className={cx('rounded-lg px-3 py-1.5 text-[13px] font-medium', section === k ? 'bg-primary text-white' : 'text-muted hover:bg-surface-2')}>{l}</button>
         ))}
       </div>
 
@@ -423,7 +423,7 @@ function KbDetail({ kb, onDeleted }: { kb: KB; onDeleted: () => void }) {
         <p className="mb-2 text-sm font-semibold">Testar a busca</p>
         <div className="flex gap-2">
           <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input className="pl-9" value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void runSearch(); }} placeholder="Escreva como um cliente perguntaria" /></div>
-          <Button variant="secondary" onClick={() => void runSearch()}>Buscar</Button>
+          <Button variant="secondary" disabled={!search.trim()} onClick={() => void runSearch()}>Buscar</Button>
         </div>
         {results && (results.length === 0 ? <p className="mt-3 text-sm text-muted">Nada encontrado: o agente não teria informação para essa pergunta.</p> : (
           <div className="mt-3 space-y-2">{results.map((r, i) => <div key={i} className="rounded-lg bg-surface-2 p-3"><p className="text-[12px] font-semibold text-muted">{r.title}</p><p className="whitespace-pre-wrap text-[13px] text-text">{r.content}</p></div>)}</div>

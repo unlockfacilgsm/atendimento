@@ -142,6 +142,10 @@ export const templates = {
     return { subject: `${inviter} convidou você para ${company}`, kind: 'invite',
       ...layout({ title: `Convite para ${company}`, intro: `${inviter} convidou você para a equipe de ${company} como ${role}. Clique no botão para criar sua senha e entrar.`, button: { label: 'Aceitar convite', url }, after: [`O convite vale por ${days} dias e só pode ser usado uma vez.`, 'Se você não esperava este convite, ignore este e-mail.'] }) };
   },
+  inviteCode(code: string, ttlMin: number, company: string) {
+    return { subject: `${code} é o seu código de confirmação`, kind: 'invite_code',
+      ...layout({ title: 'Confirme seu e-mail', intro: `Use o código abaixo para entrar na equipe de ${company}. Ele vale por ${ttlMin} minutos.`, code, after: [NOT_YOU] }) };
+  },
   passwordChanged(when: string, ip: string | null) {
     return { subject: 'Sua senha foi alterada', kind: 'password_changed',
       ...layout({ title: 'Senha alterada', intro: `A senha da sua conta foi alterada em ${when}${ip ? ` (IP ${ip})` : ''}. Por segurança, os outros acessos abertos foram encerrados.`, after: ['Se não foi você, use "Esqueci minha senha" agora mesmo e avise o administrador da sua empresa.'] }) };

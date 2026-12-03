@@ -52,7 +52,7 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (ids
     <div className="relative">
       <div className="flex min-h-10 flex-wrap items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1.5">
         {selected.map(t => <TagChip key={t.id} tag={t} onRemove={() => onChange(value.filter(v => v !== t.id))} />)}
-        <button type="button" onClick={() => setOpen(o => !o)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted hover:bg-surface-2 cursor-pointer"><Plus className="size-3" />etiqueta</button>
+        <button type="button" onClick={() => setOpen(o => !o)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-muted hover:bg-surface-2 cursor-pointer"><Plus className="size-3" />etiqueta</button>
       </div>
       {open && (
         <div className="absolute z-30 mt-1 w-full rounded-xl border border-border bg-surface p-1 shadow-xl" onMouseLeave={() => setOpen(false)}>

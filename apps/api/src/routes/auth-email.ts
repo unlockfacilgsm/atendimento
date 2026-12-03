@@ -109,6 +109,7 @@ export async function authEmailRoutes(app: FastifyInstance) {
       const p = r.row.payload ?? {};
       let msg: EmailMessage | null = null;
       if (r.row.purpose === 'signup') msg = { to: r.row.email, ...(p.existing ? templates.signupExisting(loginUrl()) : templates.signupCode(r.code, config.codes.ttlMin)) };
+      else if (r.row.purpose === 'invite') msg = { to: r.row.email, ...templates.inviteCode(r.code, config.codes.ttlMin, p.company) };
       else if (r.row.purpose === 'reset') msg = p.decoy ? null : { to: r.row.email, ...templates.resetCode(r.code, config.codes.ttlMin) };
       else {
         const t = (await db.query('SELECT name FROM tenants WHERE id = $1', [p.tenantId])).rows[0];

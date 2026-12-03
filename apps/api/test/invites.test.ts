@@ -7,6 +7,9 @@ import { PASSWORD, addMember, auth, getApp, roleId, signup, uniq } from './helpe
 const inject = async (o: Parameters<Awaited<ReturnType<typeof getApp>>['inject']>[0]) => (await getApp()).inject(o);
 const tokenOf = (url: string) => url.split('/convite/')[1]!;
 
+const codeFor = (email: string) => /\b(\d{6})\b/.exec(devOutbox().filter(m => m.to === email && m.kind === 'invite_code').at(-1)!.text)![1]!;
+const verify = (challengeId: string, code: string) => inject({ method: 'POST', url: '/api/auth/invites/accept/verify', payload: { challengeId, code } });
+
 async function invite(token: string, email: string, roleKey: string, ownerToken = token, extra: string[] = []) {
   return inject({ method: 'POST', url: '/api/team/invites', headers: auth(token), payload: { email, roleId: await roleId(ownerToken, roleKey), extraPermissions: extra } });
 }
@@ -28,7 +31,15 @@ describe('convites de funcionários', () => {
     expect(info.json()).toMatchObject({ email, role: 'Atendente', accountExists: false });
     expect((await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, name: 'Nova Pessoa', password: '123' } })).statusCode).toBe(400);
     // Campos extras (papel, empresa) são ignorados: quem aceita não escolhe o próprio acesso.
-    const ok = await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, name: 'Nova Pessoa', password: PASSWORD, roleId: await roleId(owner.token, 'admin'), extraPermissions: ['billing.view'] } });
+    const step = await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, name: 'Nova Pessoa', password: PASSWORD, roleId: await roleId(owner.token, 'admin'), extraPermissions: ['billing.view'] } });
+    // Só o link não basta: sem o código do e-mail não há sessão nem usuário criado.
+    expect(step.statusCode).toBe(202);
+    expect(step.json().accessToken).toBeUndefined();
+    expect(step.cookies).toHaveLength(0);
+    expect(await withSystem(async db => (await db.query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount)).toBe(0);
+    const code = codeFor(email);
+    expect((await verify(step.json().challengeId, code === '000000' ? '111111' : '000000')).statusCode).toBe(400);
+    const ok = await verify(step.json().challengeId, code);
     expect(ok.statusCode).toBe(201);
     const me = (await inject({ method: 'GET', url: '/api/auth/me', headers: auth(ok.json().accessToken) })).json();
     expect(me.role.key).toBe('attendant');
@@ -68,6 +79,15 @@ describe('convites de funcionários', () => {
     expect((await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token: tokenOf(again.json().inviteUrl), name: 'Xavier', password: PASSWORD } })).statusCode).toBe(404);
   });
 
+  it('convite cancelado depois do pedido do código não libera o acesso', async () => {
+    const owner = await signup('profissional');
+    const email = `cancelado-${uniq()}@teste.dev`;
+    const r = await invite(owner.token, email, 'attendant');
+    const step = await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token: tokenOf(r.json().inviteUrl), name: 'Pessoa', password: PASSWORD } });
+    await inject({ method: 'DELETE', url: `/api/team/invites/${r.json().id}`, headers: auth(owner.token) });
+    expect((await verify(step.json().challengeId, codeFor(email))).statusCode).toBe(404);
+  });
+
   it('quem já tem conta em outra empresa confirma com a senha atual (não troca a senha)', async () => {
     const other = await signup();
     const owner = await signup('profissional');
@@ -75,7 +95,9 @@ describe('convites de funcionários', () => {
     const token = tokenOf(r.json().inviteUrl);
     expect((await inject({ method: 'GET', url: `/api/auth/invites/${token}` })).json().accountExists).toBe(true);
     expect((await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, password: 'SenhaDeOutraPessoa1' } })).statusCode).toBe(401);
-    const ok = await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, password: PASSWORD } });
+    const step = await inject({ method: 'POST', url: '/api/auth/invites/accept', payload: { token, password: PASSWORD } });
+    expect(step.statusCode).toBe(202);
+    const ok = await verify(step.json().challengeId, codeFor(other.email));
     expect(ok.statusCode).toBe(201);
     expect(ok.json().tenantId).toBe(owner.tenantId);
   });

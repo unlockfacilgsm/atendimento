@@ -156,7 +156,7 @@ export function ChatPane({ conversation: c, onBack, onChanged }: { conversation:
                 : <span className="hidden sm:inline">{c.contact.phone ? `+${c.contact.phone}` : ''}{c.connection ? ` · via ${c.connection.name}` : ''}</span>}
             </p>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {open && canReply && !c.assignedUser && <Button size="sm" icon={<UserCheck className="size-4" />} loading={busy} onClick={() => void action('assign', {}, 'post', 'Você assumiu o atendimento.')}>Atender</Button>}
             {open && canReply && c.assignedUser && !mine && can('conversations.transfer') && <Button size="sm" variant="secondary" icon={<UserCheck className="size-4" />} loading={busy} onClick={() => void action('assign', {}, 'post', 'Você assumiu o atendimento.')}>Assumir</Button>}
             {open && can('conversations.transfer') && <Button size="sm" variant="secondary" icon={<Users className="size-4" />} onClick={() => setTransferring(true)}>Transferir</Button>}

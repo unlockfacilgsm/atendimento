@@ -68,9 +68,9 @@ export function Switch({ checked, onChange, disabled, label }: { checked: boolea
     <button
       type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition cursor-pointer disabled:opacity-50', checked ? 'bg-primary' : 'bg-border')}
+      className={cx('relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition cursor-pointer disabled:opacity-50', checked ? 'bg-primary' : 'bg-border')}
     >
-      <span className={cx('inline-block size-4 rounded-full bg-white shadow transition', checked ? 'translate-x-4.5' : 'translate-x-0.5')} />
+      <span className={cx('inline-block size-5 rounded-full bg-white shadow transition', checked ? 'translate-x-4.5' : 'translate-x-0.5')} />
     </button>
   );
 }
@@ -133,7 +133,7 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
     <span className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${h} 45% 48%)` }} aria-hidden>
+      style={{ width: size, height: size, fontSize: size * 0.38, background: `hsl(${h} 45% 32%)` }} aria-hidden>
       {initials}
     </span>
   );
@@ -238,7 +238,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       {createPortal(
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end" aria-live="polite">
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-[60] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:top-auto sm:right-4 sm:bottom-4 sm:items-end" aria-live="polite">
           {items.map(t => (
             <div key={t.id} className="animate-in pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text shadow-lg">
               {t.kind === 'success' ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> : t.kind === 'error' ? <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" /> : <Info className="mt-0.5 size-4 shrink-0 text-primary" />}

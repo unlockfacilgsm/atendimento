@@ -20,6 +20,11 @@ export function DashboardPage() {
     queryKey: ['wa-status'], enabled: can('conversations.view'),
     queryFn: () => api.get<{ connections: { status: string }[] }>('/api/whatsapp/status'),
   });
+  const depts = useQuery({ queryKey: ['departments'], queryFn: () => api.get<{ departments: unknown[] }>('/api/departments') });
+  const bots = useQuery({
+    queryKey: ['chatbots'], enabled: can('conversations.view'),
+    queryFn: () => api.get<{ chatbots: unknown[] }>('/api/chatbots'),
+  });
   const today = localDay();
   const ov = useQuery({
     queryKey: ['report-overview-today', today], enabled: can('reports.view'), refetchInterval: 30_000,
@@ -35,7 +40,7 @@ export function DashboardPage() {
     { done: customized, title: 'Personalize a empresa', description: 'Logotipo, cor e fuso horário.', to: '/configuracoes', icon: Palette },
     { done: activeMembers === undefined ? null : activeMembers > 1, title: 'Adicione sua equipe', description: 'Funcionários com papéis e permissões.', to: '/equipe', icon: UsersRound },
     { done: wa.data ? wa.data.connections.some(c => c.status === 'connected') : null, title: 'Conecte o WhatsApp', description: 'Número próprio da empresa, por QR Code.', to: '/configuracoes?aba=whatsapp', icon: Smartphone },
-    { done: null, title: 'Crie departamentos e o primeiro robô', description: 'Distribuição automática e fluxo de boas-vindas.', to: '/chatbots', icon: Workflow },
+    { done: depts.data && bots.data ? depts.data.departments.length > 0 && bots.data.chatbots.length > 0 : null, title: 'Crie departamentos e o primeiro robô', description: 'Distribuição automática e fluxo de boas-vindas.', to: '/chatbots', icon: Workflow },
   ];
 
   return (
@@ -63,7 +68,7 @@ export function DashboardPage() {
             <p className="mt-2 text-lg font-semibold text-text">{ov.data.totals.created} nova(s) · {ov.data.totals.closed} finalizada(s)</p>
             <p className="mt-2 text-xs text-muted">
               <span className={ov.data.totals.waiting_now ? 'font-medium text-warning' : ''}>{ov.data.totals.waiting_now} aguardando agora</span>
-              {' · '}1ª resposta média {duration(ov.data.totals.avg_first_response_sec)}{' · '}<Link to="/relatorios" className="text-primary">relatórios</Link>
+              {' · '}1ª resposta média {duration(ov.data.totals.avg_first_response_sec)}{' · '}<Link to="/relatorios" className="text-primary underline">relatórios</Link>
             </p>
           </>) : <p className="mt-2 text-lg font-semibold text-muted">…</p>) : (<>
             <p className="mt-2 text-lg font-semibold text-muted">—</p>
@@ -73,7 +78,7 @@ export function DashboardPage() {
       </div>
 
       <Card className="mt-6">
-        <CardHeader title="Primeiros passos" description="O que já dá para configurar e o que chega nas próximas fases." />
+        <CardHeader title="Primeiros passos" description="O básico para começar a atender." />
         <ul className="divide-y divide-border">
           {steps.map(step => {
             const inner = (

@@ -78,7 +78,12 @@ export function InboxPage() {
     queryKey: ['conversation', selected], enabled: !!selected && !currentFromList,
     queryFn: () => api.get<Conversation>(`/api/conversations/${selected}`), retry: false,
   });
-  const current = currentFromList ?? single.data ?? null;
+  // Ao buscar, trocar de aba ou sair da fila, a conversa some da lista por um instante. Sem guardar a última
+  // versão, o painel seria desmontado e o texto que o atendente está digitando se perderia.
+  const last = useRef<Conversation | null>(null);
+  const found = currentFromList ?? single.data ?? null;
+  if (found) last.current = found;
+  const current = found ?? (!single.isError && last.current?.id === selected ? last.current : null);
   const offline = status.data?.connections.filter(c => c.status !== 'connected') ?? [];
   const noNumbers = status.data && status.data.connections.length === 0;
   const c = counts.data ?? {};

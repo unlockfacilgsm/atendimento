@@ -5,6 +5,7 @@ import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { Button, Card, ErrorBlock, Field, Input, LoadingBlock } from '../../components/ui';
 import { AuthLayout, FormError } from './AuthLayout';
+import { CodeStep, type ChallengeInfo } from './CodeStep';
 import { PasswordInput } from './Login';
 
 interface InviteInfo { company: string; role: string; email: string; name: string | null; accountExists: boolean }
@@ -19,6 +20,7 @@ export function AcceptInvitePage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -26,14 +28,28 @@ export function AcceptInvitePage() {
     if (!data.accountExists && password !== confirm) { setError('As duas senhas não são iguais.'); return; }
     setError(null); setLoading(true);
     try {
-      const r = await api.post<{ accessToken: string }>('/api/auth/invites/accept', { token, password, name: data.accountExists ? undefined : (name || data.name || undefined) });
-      await acceptToken(r.accessToken);
-      navigate('/', { replace: true });
+      setChallenge(await api.post<ChallengeInfo>('/api/auth/invites/accept', { token, password, name: data.accountExists ? undefined : (name || data.name || undefined) }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
+  }
+
+  if (challenge) {
+    return (
+      <AuthLayout title="Confirme seu e-mail" subtitle="Falta pouco: seu acesso é liberado assim que você confirmar o código.">
+        <CodeStep
+          challenge={challenge} submitLabel="Confirmar e entrar"
+          onBack={() => setChallenge(null)}
+          onVerify={async (challengeId, code) => {
+            const r = await api.post<{ accessToken: string }>('/api/auth/invites/accept/verify', { challengeId, code });
+            await acceptToken(r.accessToken);
+            navigate('/', { replace: true });
+          }}
+        />
+      </AuthLayout>
+    );
   }
 
   if (inv.isLoading) return <AuthLayout title="Convite"><LoadingBlock /></AuthLayout>;
@@ -57,11 +73,11 @@ export function AcceptInvitePage() {
             <>
               <Field label="Seu nome">{id => <Input id={id} required minLength={2} autoComplete="name" value={name || d.name || ''} onChange={e => setName(e.target.value)} />}</Field>
               <Field label="Crie uma senha" hint="Pelo menos 10 caracteres, com letras e números.">{id => <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="new-password" minLength={10} />}</Field>
-              <Field label="Repita a senha">{id => <Input id={id} type="password" required autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />}</Field>
+              <Field label="Repita a senha">{id => <PasswordInput id={id} value={confirm} onChange={setConfirm} autoComplete="new-password" />}</Field>
             </>
           )}
           <FormError message={error} />
-          <Button type="submit" className="w-full" loading={loading}>{d.accountExists ? 'Aceitar e entrar' : 'Criar acesso e entrar'}</Button>
+          <Button type="submit" className="w-full" loading={loading}>Continuar</Button>
         </form>
       </Card>
     </AuthLayout>

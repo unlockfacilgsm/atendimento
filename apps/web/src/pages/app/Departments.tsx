@@ -5,7 +5,7 @@ import { api, errorMessage } from '../../lib/api';
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Modal, Select, Textarea, cx, useToast } from '../../components/ui';
 
 interface Dept {
-  id: string; name: string; description: string; color: string; manager_user_id: string | null; manager_name: string | null;
+  id: string; name: string; description: string; color: string;
   distribution: 'manual' | 'least_busy' | 'round_robin'; max_per_agent: number | null; business_hours: Record<string, [string, string][]> | null;
   waiting_message: string | null; away_message: string | null; active: boolean; members: { id: string; name: string }[]; waiting: number;
 }
@@ -73,7 +73,7 @@ function DeptModal({ dept, onClose }: { dept: Dept | null; onClose: () => void }
   const toast = useToast();
   const members = useQuery({ queryKey: ['team-members'], queryFn: () => api.get<{ members: Member[] }>('/api/team/members') });
   const [f, setF] = useState({
-    name: dept?.name ?? '', description: dept?.description ?? '', color: dept?.color ?? COLORS[0], managerUserId: dept?.manager_user_id ?? '',
+    name: dept?.name ?? '', description: dept?.description ?? '', color: dept?.color ?? COLORS[0],
     distribution: dept?.distribution ?? 'least_busy', maxPerAgent: dept?.max_per_agent ? String(dept.max_per_agent) : '',
     waitingMessage: dept?.waiting_message ?? '', awayMessage: dept?.away_message ?? '', active: dept?.active ?? true,
   });
@@ -84,7 +84,7 @@ function DeptModal({ dept, onClose }: { dept: Dept | null; onClose: () => void }
   const save = useMutation({
     mutationFn: () => {
       const body = {
-        name: f.name, description: f.description, color: f.color, managerUserId: f.managerUserId || null, distribution: f.distribution,
+        name: f.name, description: f.description, color: f.color, distribution: f.distribution,
         maxPerAgent: f.maxPerAgent ? Number(f.maxPerAgent) : null, businessHours: useHours ? hours : null,
         waitingMessage: f.waitingMessage.trim() || null, awayMessage: f.awayMessage.trim() || null, active: f.active, memberIds: [...memberIds],
       };
@@ -107,8 +107,7 @@ function DeptModal({ dept, onClose }: { dept: Dept | null; onClose: () => void }
           <Field label="Descrição" className="sm:col-span-2">{id => <Input id={id} value={f.description} onChange={set('description')} />}</Field>
           <Field label="Distribuição das conversas">{id => <Select id={id} value={f.distribution} onChange={set('distribution')}>{Object.entries(DIST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>}</Field>
           <Field label="Máximo de conversas por atendente" hint="Vazio = sem limite. Quem atingir não recebe novas.">{id => <Input id={id} inputMode="numeric" value={f.maxPerAgent} onChange={e => setF(x => ({ ...x, maxPerAgent: e.target.value.replace(/\D/g, '') }))} />}</Field>
-          <Field label="Responsável pelo departamento">{id => <Select id={id} value={f.managerUserId} onChange={set('managerUserId')}><option value="">Nenhum</option>{active.map(m => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</Select>}</Field>
-          <div className="flex items-end pb-2"><Checkbox checked={f.active} onChange={v => setF(x => ({ ...x, active: v }))} label="Departamento ativo" /></div>
+          <div className="flex items-center"><Checkbox checked={f.active} onChange={v => setF(x => ({ ...x, active: v }))} label="Departamento ativo" /></div>
         </div>
 
         <div>

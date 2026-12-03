@@ -186,7 +186,7 @@ export function NodeConfig({ kind, config, onChange, options, onMediaUploaded }:
                 return (
                   <div key={k} className="flex items-center gap-1.5 text-xs">
                     <span className="w-8 text-muted">{label}</span>
-                    <input type="checkbox" className="accent-[var(--primary)]" checked={!!range} onChange={e => setHours(e.target.checked ? ['08:00', '18:00'] : null)} aria-label={label} />
+                    <input type="checkbox" className="size-6 shrink-0 accent-[var(--primary)]" checked={!!range} onChange={e => setHours(e.target.checked ? ['08:00', '18:00'] : null)} aria-label={label} />
                     {range ? <><Input type="time" className="h-7 w-24 text-xs" value={range[0]} onChange={e => setHours([e.target.value, range[1]])} /><span>às</span><Input type="time" className="h-7 w-24 text-xs" value={range[1]} onChange={e => setHours([range[0], e.target.value])} /></> : <span className="text-muted">fechado</span>}
                   </div>
                 );

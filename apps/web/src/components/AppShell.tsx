@@ -132,7 +132,7 @@ function UserMenu() {
   if (!me) return null;
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen(o => !o)} className="flex items-center gap-2 rounded-lg p-1 hover:bg-surface-2 cursor-pointer" aria-label="Menu da conta">
+      <button onClick={() => setOpen(o => !o)} className="flex items-center gap-2 rounded-lg p-1 hover:bg-surface-2 cursor-pointer"><span className="sr-only">Menu da conta</span>
         <Avatar name={me.user.name} />
         <span className="hidden text-left md:block">
           <span className="block max-w-36 truncate text-[13px] font-medium leading-tight text-text">{me.user.name}</span>
@@ -189,8 +189,8 @@ export function AppShell() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="animate-in absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-border bg-surface">
-            <div className="flex items-center justify-between pr-2"><Brand collapsed={false} /><button onClick={() => setMobileOpen(false)} className="rounded-md p-2 text-muted cursor-pointer" aria-label="Fechar menu"><X className="size-5" /></button></div>
+          <aside role="dialog" aria-modal="true" aria-label="Menu" className="animate-in absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-border bg-surface">
+            <div className="flex items-center justify-between pr-2"><div className="min-w-0 flex-1"><Brand collapsed={false} /></div><button onClick={() => setMobileOpen(false)} className="shrink-0 rounded-md p-2 text-muted cursor-pointer" aria-label="Fechar menu"><X className="size-5" /></button></div>
             <NavItems collapsed={false} onNavigate={() => setMobileOpen(false)} />
           </aside>
         </div>

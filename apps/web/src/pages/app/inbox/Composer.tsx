@@ -112,7 +112,7 @@ export function Composer({ conversation, replyTo, onCancelReply, onSent }: { con
       {replyTo && (
         <div className="mb-2 flex items-center gap-2 rounded-lg border-l-2 border-primary bg-surface-2 px-3 py-1.5 text-xs text-muted">
           <Reply className="size-3.5 shrink-0" /><span className="flex-1 truncate">{replyTo.body ?? replyTo.type}</span>
-          <button onClick={onCancelReply} className="cursor-pointer" aria-label="Cancelar resposta"><X className="size-3.5" /></button>
+          <button onClick={onCancelReply} className="-m-1.5 cursor-pointer p-1.5" aria-label="Cancelar resposta"><X className="size-3.5" /></button>
         </div>
       )}
       {(file || qrWithMedia) && (

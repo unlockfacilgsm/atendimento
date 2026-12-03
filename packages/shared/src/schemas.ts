@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 // F-14: mensagens de validação padrão em português (as personalizadas continuam valendo).
-z.config(z.locales.ptBR());
+// No navegador a CSP proíbe eval: sem isto o Zod tenta usar e o Firefox registra um erro em toda tela.
+z.config({ ...z.locales.ptBR(), jitless: 'document' in globalThis });
 
 export const emailSchema = z.string().trim().toLowerCase().email('E-mail inválido').max(200);
 export const passwordSchema = z.string()

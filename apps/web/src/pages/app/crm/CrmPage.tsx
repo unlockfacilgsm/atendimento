@@ -83,9 +83,9 @@ export function CrmPage() {
           <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setEditingPipeline('new')}>Novo pipeline</Button>
         </>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {(pipelines.data?.pipelines.length ?? 0) > 1 && <Select className="w-48" value={pipelineId} onChange={e => setPipelineId(e.target.value)}>{pipelines.data!.pipelines.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}
+        {(pipelines.data?.pipelines.length ?? 0) > 1 && <Select aria-label="Pipeline" className="w-48" value={pipelineId} onChange={e => setPipelineId(e.target.value)}>{pipelines.data!.pipelines.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}
         <div className="relative min-w-48 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input className="pl-9" placeholder="Buscar oportunidade, cliente ou produto" value={search} onChange={e => setSearch(e.target.value)} /></div>
-        <Select className="w-48" value={ownerId} onChange={e => setOwnerId(e.target.value)}><option value="">Todos os responsáveis</option>{members.data?.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+        <Select aria-label="Responsável" className="w-48" value={ownerId} onChange={e => setOwnerId(e.target.value)}><option value="">Todos os responsáveis</option>{members.data?.agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         <Button variant={showStats ? 'primary' : 'secondary'} onClick={() => setShowStats(s => !s)}>Indicadores</Button>
       </div>
 
@@ -273,7 +273,7 @@ function PipelineModal({ pipeline, onClose, onSaved }: { pipeline: Pipeline | nu
               <div className="flex flex-wrap items-center gap-2">
                 <input type="color" value={s.color} onChange={e => upd(i, { color: e.target.value })} className="h-8 w-9 cursor-pointer rounded border border-border bg-surface p-0.5" aria-label="Cor" />
                 <Input className="h-8 min-w-36 flex-1" value={s.name} onChange={e => upd(i, { name: e.target.value })} />
-                <Select className="h-8 w-36" value={s.kind} onChange={e => upd(i, { kind: e.target.value as Stage['kind'] })}><option value="open">Em andamento</option><option value="won">Ganho (venda)</option><option value="lost">Perdido</option></Select>
+                <Select aria-label="Tipo da etapa" className="h-8 w-36" value={s.kind} onChange={e => upd(i, { kind: e.target.value as Stage['kind'] })}><option value="open">Em andamento</option><option value="won">Ganho (venda)</option><option value="lost">Perdido</option></Select>
                 <Button size="sm" variant={openAuto === i ? 'primary' : 'ghost'} onClick={() => setOpenAuto(openAuto === i ? null : i)}>Automação{(s.automation.message || s.automation.addTagIds?.length || s.automation.removeTagIds?.length) ? ' •' : ''}</Button>
                 <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => moveStage(i, -1)} aria-label="Subir"><ArrowUp className="size-4" /></Button>
                 <Button size="sm" variant="ghost" disabled={i === stages.length - 1} onClick={() => moveStage(i, 1)} aria-label="Descer"><ArrowDown className="size-4" /></Button>

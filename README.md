@@ -39,12 +39,24 @@ IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com Op
 ## Testes
 
 ```bash
-npm test   # 133 testes de integração contra o banco jarvis_test (recriado a cada execução)
+npm test   # 179 testes de integração contra o banco jarvis_test (recriado a cada execução)
 ```
 
 Cobrem todos os módulos (contas e segurança, isolamento entre empresas no banco e na API, WhatsApp simulado de ponta a ponta,
 atendimento, CRM, chatbots, IA, campanhas, agendadas, API pública, webhooks com servidor HTTP real, relatórios, manutenção),
 uma verificação automática de RLS em todas as tabelas e um teste de desempenho com 30 mil mensagens.
+
+### Testes de interface (Playwright)
+
+Abrem um ambiente descartável (banco `jarvis_e2e`, WhatsApp simulado) e testam todas as telas em Chromium, Firefox, WebKit, iPhone e Android.
+Precisam do Postgres e do Redis locais (`npm run infra:up`).
+
+```bash
+cd e2e && npm ci && npx playwright install   # só na primeira vez
+npm run test:jarvis                          # tudo (cerca de 10 min)
+npm run test:jarvis -- --project=fluxos      # só os fluxos principais
+npx playwright show-report results/jarvis/html
+```
 
 ## Produção, segurança e operação
 

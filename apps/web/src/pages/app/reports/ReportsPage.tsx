@@ -83,7 +83,10 @@ export function ReportsPage() {
       <PageHeader title="Relatórios" description="Desempenho do atendimento, da equipe, da automação e das vendas no período." />
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex gap-1">{PRESETS.map(p => <Button key={p.label} size="sm" variant="secondary" onClick={() => preset(p.days)}>{p.label}</Button>)}</div>
+          <div className="flex gap-1">{PRESETS.map(p => {
+            const on = to === localDay() && from === localDay(new Date(Date.now() - p.days * 86400_000));
+            return <Button key={p.label} size="sm" variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => preset(p.days)}>{p.label}</Button>;
+          })}</div>
           <Field label="De">{i => <Input id={i} type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} />}</Field>
           <Field label="Até">{i => <Input id={i} type="date" value={to} min={from} onChange={e => setTo(e.target.value)} />}</Field>
           <Field label="Departamento">{i => <Select id={i} value={departmentId} onChange={e => setDepartmentId(e.target.value)}><option value="">Todos</option>{depts.data?.departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>}</Field>
@@ -164,7 +167,7 @@ export function ReportsPage() {
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="w-full text-sm">
         <thead className="text-left text-[12px] text-muted"><tr>{head.map((h, i) => <th key={h} className={cx('px-4 py-2', i > 0 && 'text-right')}>{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">

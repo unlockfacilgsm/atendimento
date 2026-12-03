@@ -92,7 +92,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
   const [name, setName] = useState('');
   const [template, setTemplate] = useState<'menu' | 'blank'>('menu');
   const create = useMutation({
-    mutationFn: () => api.post<{ id: string }>('/api/chatbots', { name, template }),
+    mutationFn: () => api.post<{ id: string }>('/api/chatbots', { name, template, trigger: { type: 'new_conversation' } }),
     onSuccess: r => onCreated(r.id), onError: e => toast('error', errorMessage(e)),
   });
   return (

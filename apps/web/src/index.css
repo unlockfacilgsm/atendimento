@@ -12,9 +12,9 @@
   --border: #e3e6eb;
   --text: #14161a;
   --muted: #5f6672;
-  --danger: #dc2626;
-  --success: #15803d;
-  --warning: #b45309;
+  --danger: #b91c1c;
+  --success: #166534;
+  --warning: #92400e;
   --ring: color-mix(in srgb, var(--primary) 35%, transparent);
   color-scheme: light;
 }

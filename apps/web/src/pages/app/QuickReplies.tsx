@@ -123,7 +123,7 @@ function QuickReplyModal({ reply, categories, onClose }: { reply: QuickReply | n
           <Field label="Mensagem">{id => <Textarea id={id} ref={bodyRef} rows={5} value={f.body} onChange={e => setF(x => ({ ...x, body: e.target.value }))} />}</Field>
           <div>
             <p className="mb-1.5 text-xs text-muted">Clique para inserir uma variável:</p>
-            <div className="flex flex-wrap gap-1">{Object.entries(TEMPLATE_VARS).map(([k, label]) => <button key={k} type="button" title={label} onClick={() => insertVar(k)} className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted hover:border-primary hover:text-primary cursor-pointer">{`{{${k}}}`}</button>)}</div>
+            <div className="flex flex-wrap gap-1">{Object.entries(TEMPLATE_VARS).map(([k, label]) => <button key={k} type="button" title={label} onClick={() => insertVar(k)} className="rounded-md border border-border px-1.5 py-1 font-mono text-[11px] text-muted hover:border-primary hover:text-primary cursor-pointer">{`{{${k}}}`}</button>)}</div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Quem pode usar">{id => (

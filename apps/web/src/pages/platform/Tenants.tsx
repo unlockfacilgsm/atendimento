@@ -24,7 +24,7 @@ export function TenantsPage() {
       <PageHeader title="Empresas" description="Todas as contas da plataforma." actions={<Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Nova empresa</Button>} />
       <div className="mb-4 flex flex-wrap gap-2">
         <div className="relative min-w-56 flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input className="pl-9" placeholder="Buscar por nome" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <Select className="w-44" value={status} onChange={e => setStatus(e.target.value)}>
+        <Select aria-label="Situação" className="w-44" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="">Todas as situações</option><option value="active">Ativas</option><option value="suspended">Suspensas</option><option value="cancelled">Excluídas</option>
         </Select>
       </div>

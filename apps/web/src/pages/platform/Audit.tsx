@@ -23,7 +23,7 @@ export function PlatformAuditPage() {
               {q.data!.pages.flatMap(p => p.entries).map(e => (
                 <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-2.5 text-sm">
                   <span className="w-36 shrink-0 text-xs text-muted">{fmtDateTime(e.created_at)}</span>
-                  <span className="flex-1 text-text">{actionLabel(e.action)}{e.tenant_id && <> · <Link to={`/saas/empresas/${e.tenant_id}`} className="text-primary hover:underline">{e.tenant_name}</Link></>}</span>
+                  <span className="flex-1 text-text">{actionLabel(e.action)}{e.tenant_id && <> · <Link to={`/saas/empresas/${e.tenant_id}`} className="text-primary underline">{e.tenant_name}</Link></>}</span>
                   <span className="text-xs text-muted">{e.actor_email ?? (e.actor_kind === 'system' ? 'Sistema' : '—')}{e.ip ? ` · ${e.ip}` : ''}</span>
                 </li>
               ))}

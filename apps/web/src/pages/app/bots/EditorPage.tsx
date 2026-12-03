@@ -217,29 +217,29 @@ function Editor() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
         {/* paleta */}
-        <aside className="hidden w-52 shrink-0 overflow-y-auto border-r border-border bg-surface p-2 md:block">
+        <aside className="flex shrink-0 gap-3 overflow-x-auto border-b border-border bg-surface p-2 md:block md:w-52 md:overflow-y-auto md:border-r md:border-b-0">
           {categories.filter(c => c !== 'Início').map(cat => (
-            <div key={cat} className="mb-3">
+            <div key={cat} className="shrink-0 md:mb-3">
               <p className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wide text-muted">{cat}</p>
-              {BLOCK_ORDER.filter(k => BLOCKS[k].category === cat).map(k => {
+              <div className="flex md:block">{BLOCK_ORDER.filter(k => BLOCKS[k].category === cat).map(k => {
                 const Icon = BLOCK_ICON[k];
                 const soon = BLOCKS[k].availableInPhase;
                 return (
                   <button key={k} disabled={!!soon} onClick={() => addBlock(k)} title={soon ? `Disponível na Fase ${soon}` : `${BLOCKS[k].description} (clique ou arraste para o canvas)`}
                     draggable={!soon} onDragStart={e => { e.dataTransfer.setData('application/x-bloco', k); e.dataTransfer.effectAllowed = 'move'; }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text hover:bg-surface-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">
+                    className="flex w-full items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-left text-[12.5px] text-text hover:bg-surface-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">
                     <Icon className="size-3.5 shrink-0" style={{ color: CATEGORY_COLOR[cat] }} /><span className="truncate">{BLOCKS[k].label}</span>{soon && <span className="ml-auto text-[9px] text-muted">F{soon}</span>}
                   </button>
                 );
-              })}
+              })}</div>
             </div>
           ))}
         </aside>
 
         {/* canvas */}
-        <div ref={canvasRef} className="relative min-w-0 flex-1"
+        <div ref={canvasRef} className="relative min-h-72 min-w-0 flex-1 md:min-h-0"
           onDragOver={e => { if (e.dataTransfer.types.includes('application/x-bloco')) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
           onDrop={e => {
             const kind = e.dataTransfer.getData('application/x-bloco') as BotNodeType;
@@ -258,7 +258,7 @@ function Editor() {
             <div className="absolute bottom-3 left-3 max-w-md rounded-lg border border-danger/40 bg-surface p-2 text-xs shadow-lg">
               {validation.errors.slice(0, 4).map((e, i) => (
                 <button key={i} onClick={() => { if (e.nodeId) { setSelected(e.nodeId); setPanel('config'); const n = nodes.find(x => x.id === e.nodeId); if (n) rf.setCenter(n.position.x + 120, n.position.y + 60, { zoom: 1, duration: 300 }); } }}
-                  className="block w-full truncate py-0.5 text-left text-danger hover:underline cursor-pointer">• {e.message}</button>
+                  className="block w-full truncate py-1 text-left text-danger hover:underline cursor-pointer">• {e.message}</button>
               ))}
               {validation.errors.length > 4 && <p className="text-muted">e mais {validation.errors.length - 4}…</p>}
             </div>
@@ -266,7 +266,7 @@ function Editor() {
         </div>
 
         {/* painel direito: configuração do bloco ou simulador */}
-        <aside className="w-80 shrink-0 overflow-y-auto border-l border-border bg-surface">
+        <aside className="w-full shrink-0 border-t border-border bg-surface md:w-80 md:overflow-y-auto md:border-t-0 md:border-l">
           {panel === 'sim' ? <Simulator graph={graph} onActiveNode={setSimActive} /> : selectedNode ? (
             <div className="p-4">
               <div className="mb-3 flex items-center justify-between">
@@ -284,7 +284,7 @@ function Editor() {
             <div className="p-4 text-sm text-muted">
               <p className="font-medium text-text">Como montar</p>
               <ol className="mt-2 list-decimal space-y-1.5 pl-4">
-                <li>Clique em um bloco da lista à esquerda (ou arraste para o lugar certo) para adicioná-lo.</li>
+                <li>Clique em um bloco da lista (ou arraste para o lugar certo) para adicioná-lo.</li>
                 <li>Arraste da bolinha de saída (direita) até outro bloco para ligar.</li>
                 <li>Clique em um bloco para configurá-lo aqui.</li>
                 <li>Use <b>Testar</b> para conversar com o robô sem enviar nada.</li>

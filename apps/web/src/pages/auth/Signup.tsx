@@ -69,7 +69,7 @@ export function SignupPage() {
       {plans.isLoading ? <LoadingBlock /> : plans.error ? <ErrorBlock error={plans.error} onRetry={() => void plans.refetch()} /> : (
         <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {plans.data!.plans.map(p => (
-            <button key={p.key} type="button" onClick={() => setPlanKey(p.key)}
+            <button key={p.key} type="button" aria-pressed={planKey === p.key} onClick={() => setPlanKey(p.key)}
               className={cx('rounded-xl border bg-surface p-4 text-left transition cursor-pointer', planKey === p.key ? 'border-primary ring-4 ring-[var(--ring)]' : 'border-border hover:border-muted/50')}>
               <div className="flex items-center justify-between"><span className="font-semibold text-text">{p.name}</span>{planKey === p.key && <Check className="size-4 text-primary" />}</div>
               <p className="mt-2 text-lg font-semibold text-text">{p.priceCents === 0 ? 'Grátis' : fmtMoney(p.priceCents, p.currency)}{p.priceCents > 0 && <span className="text-xs font-normal text-muted">/{p.billingInterval === 'year' ? 'ano' : 'mês'}</span>}</p>

@@ -11,7 +11,7 @@ export function PasswordInput({ id, value, onChange, autoComplete, minLength }: 
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={minLength} value={value} onChange={e => onChange(e.target.value)} className="pr-10" />
+      <Input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} required minLength={minLength} value={value} onChange={e => onChange(e.target.value)} className="pr-10 [&::-ms-reveal]:hidden" />
       <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Esconder senha' : 'Mostrar senha'}
         className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted hover:text-text cursor-pointer">
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -86,7 +86,7 @@ export function LoginPage() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="login-password" className="block text-[13px] font-medium text-text">Senha</label>
-              <Link to="/esqueci-senha" state={{ email }} className="text-xs font-medium text-primary hover:underline">Esqueci minha senha</Link>
+              <Link to="/esqueci-senha" state={{ email }} className="inline-block py-1.5 text-xs font-medium text-primary hover:underline">Esqueci minha senha</Link>
             </div>
             <PasswordInput id="login-password" value={password} onChange={setPassword} autoComplete="current-password" />
           </div>

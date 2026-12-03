@@ -1,0 +1,15 @@
+{
+  "name": "jarvis-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:jarvis": "playwright test --config playwright.jarvis.config.ts",
+    "test:site": "playwright test --config playwright.site.config.ts",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2"
+  }
+}

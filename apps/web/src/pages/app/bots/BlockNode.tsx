@@ -16,7 +16,7 @@ export interface BlockData extends Record<string, unknown> {
 }
 
 export const CATEGORY_COLOR: Record<BlockCategory, string> = {
-  'Início': '#10b981', Mensagens: '#0ea5e9', Perguntas: '#8b5cf6', 'Lógica': '#f59e0b', 'Ações': '#64748b', Atendimento: '#ef4444',
+  'Início': '#047857', Mensagens: '#0369a1', Perguntas: '#7c3aed', 'Lógica': '#b45309', 'Ações': '#64748b', Atendimento: '#dc2626',
 };
 
 export const BLOCK_ICON: Record<BotNodeType, typeof Play> = {

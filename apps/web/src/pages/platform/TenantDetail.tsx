@@ -52,7 +52,7 @@ export function TenantDetailPage() {
   const t = d.tenant;
   return (
     <div className="animate-in">
-      <Link to="/saas/empresas" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-text"><ArrowLeft className="size-3.5" />Empresas</Link>
+      <Link to="/saas/empresas" className="mb-3 inline-flex items-center gap-1 py-1 text-[13px] text-muted hover:text-text"><ArrowLeft className="size-3.5" />Empresas</Link>
       <PageHeader title={t.name} description={<span className="flex flex-wrap items-center gap-2">{t.slug} · criada em {fmtDate(t.createdAt)}<Badge tone={TENANT_STATUS[t.status]?.tone}>{TENANT_STATUS[t.status]?.label}</Badge></span>}
         actions={<>
           {t.status === 'active'
@@ -95,7 +95,7 @@ export function TenantDetailPage() {
           </Card>
           <Card>
             <CardHeader title="Histórico" />
-            <ul className="max-h-96 divide-y divide-border overflow-y-auto">
+            <ul tabIndex={0} className="max-h-96 divide-y divide-border overflow-y-auto">
               {d.audit.map(a => (
                 <li key={a.id} className="px-5 py-2 text-[13px]"><p className="text-text">{actionLabel(a.action)}</p><p className="text-xs text-muted">{fmtDateTime(a.created_at)} · {a.actor_email ?? (a.actor_kind === 'system' ? 'Sistema' : '—')}</p></li>
               ))}

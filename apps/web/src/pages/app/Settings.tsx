@@ -102,7 +102,7 @@ function GeneralTab() {
           <Field label="Cor principal">{id => (
             <div className="flex items-center gap-2">
               <input id={id} type="color" value={s.primaryColor} onChange={e => set('primaryColor', e.target.value)} className="h-10 w-14 cursor-pointer rounded-lg border border-border bg-surface p-1" />
-              <Input value={s.primaryColor} onChange={e => set('primaryColor', e.target.value)} className="max-w-32 font-mono" maxLength={7} />
+              <Input aria-label="Cor em hexadecimal" value={s.primaryColor} onChange={e => set('primaryColor', e.target.value)} className="max-w-32 font-mono" maxLength={7} />
             </div>
           )}</Field>
         </div>
