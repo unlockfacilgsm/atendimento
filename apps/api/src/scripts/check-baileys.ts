@@ -1,5 +1,5 @@
 // Verificação manual do driver real: pede um QR ao WhatsApp e encerra (não vincula nada).
-// Uso: npm run check-baileys -w @plataforma/api
+// Uso: npm run check-baileys -w @jarvis/api
 import { systemPool, closePools } from '../db/pool.js';
 import { BaileysDriver } from '../wa/baileys-driver.js';
 import { clearDbAuthState } from '../wa/auth-state.js';

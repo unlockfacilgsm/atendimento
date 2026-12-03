@@ -1,4 +1,4 @@
-# Plataforma de Atendimento SaaS — Fase 1: Auditoria e Plano Técnico
+# Jarvis SaaS — Fase 1: Auditoria e Plano Técnico
 
 Data: 26/11/2026 · Status: **aprovado** em 26/11/2026. Fase 2 concluída (ver [02-fase2.md](02-fase2.md)).
 
@@ -6,7 +6,7 @@ Data: 26/11/2026 · Status: **aprovado** em 26/11/2026. Fase 2 concluída (ver [
 > existente (servidor, banco, login ou marca). Só reaproveita a mesma tecnologia de conexão (Baileys).
 > A auditoria abaixo serviu apenas para conhecer essa tecnologia.
 
-Nome provisório do produto: **"Plataforma"** (trocar quando o nome comercial for definido; nada no código depende dele).
+Nome do produto: **Jarvis** (definido em 03/12/2026; antes o nome provisório era "Plataforma").
 
 ---
 

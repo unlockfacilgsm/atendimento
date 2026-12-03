@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { API_SCOPE_LIST, WEBHOOK_EVENT_LIST } from '@plataforma/shared';
+import { API_SCOPE_LIST, WEBHOOK_EVENT_LIST } from '@jarvis/shared';
 import { audit } from '../lib/audit.js';
 import { encryptSecret, randomToken, sha256 } from '../lib/crypto.js';
 import { badRequest, notFound } from '../lib/errors.js';

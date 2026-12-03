@@ -139,10 +139,10 @@ CREATE TABLE deal_events (
 CREATE INDEX deal_events_deal_idx ON deal_events (deal_id, id DESC);
 
 -- ================================================================ permissões e RLS
-GRANT DELETE ON contacts, conversations, messages, media_files TO plataforma_app;   -- exclusão de contato (LGPD)
-GRANT SELECT, INSERT, UPDATE, DELETE ON tags, contact_tags, custom_fields, pipelines, pipeline_stages, deals, deal_tags TO plataforma_app;
-GRANT SELECT, INSERT ON contact_events, deal_events TO plataforma_app;
-GRANT UPDATE (contact_id) ON conversation_notes TO plataforma_app;   -- mesclar contatos
+GRANT DELETE ON contacts, conversations, messages, media_files TO jarvis_app;   -- exclusão de contato (LGPD)
+GRANT SELECT, INSERT, UPDATE, DELETE ON tags, contact_tags, custom_fields, pipelines, pipeline_stages, deals, deal_tags TO jarvis_app;
+GRANT SELECT, INSERT ON contact_events, deal_events TO jarvis_app;
+GRANT UPDATE (contact_id) ON conversation_notes TO jarvis_app;   -- mesclar contatos
 
 DO $$
 DECLARE t text;
@@ -151,6 +151,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

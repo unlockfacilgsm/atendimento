@@ -25,8 +25,8 @@ feito direto pela API (`apps/api/test/*.test.ts`) e rodam em `npm run ci`.
 4. No servidor, em `infra/.env.prod`:
    ```
    RESEND_API_KEY=re_...            # nunca no Git nem no frontend
-   RESEND_FROM_EMAIL=Central <nao-responda@mail.suaempresa.com.br>
-   APP_NAME=Central de Atendimento
+   RESEND_FROM_EMAIL=Jarvis <nao-responda@mail.suaempresa.com.br>
+   APP_NAME=Jarvis
    REDIS_PASSWORD=...               # openssl rand -base64 32 | tr -d '/+='
    ```
    `APP_URL` já sai do `DOMAIN`. Em produção a API **não sobe** sem a chave, o remetente e o APP_URL.

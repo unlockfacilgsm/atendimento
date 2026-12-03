@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Plus, Trash2, Upload } from 'lucide-react';
-import { BLOCKS, CONDITION_OPS, CONDITION_SOURCES, TEMPLATE_VARS, type BotNodeType } from '@plataforma/shared';
+import { BLOCKS, CONDITION_OPS, CONDITION_SOURCES, TEMPLATE_VARS, type BotNodeType } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { Button, Checkbox, Field, Input, Select, Textarea, useToast } from '../../../components/ui';
 

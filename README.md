@@ -1,4 +1,4 @@
-# Plataforma de Atendimento (SaaS multiempresa)
+# Jarvis (SaaS multiempresa)
 
 Plataforma de atendimento, CRM e automação via WhatsApp, multiempresa desde a fundação.
 Produto independente: não compartilha servidor, banco nem login com nenhum outro sistema.
@@ -23,10 +23,10 @@ npm run infra:up                  # Postgres :5441 e Redis :6381
 cp apps/api/.env.example apps/api/.env   # gere JWT_SECRET e ENCRYPTION_KEY (comandos no arquivo)
 npm run build:shared
 npm run seed                      # aplica migrations e cria os planos iniciais
-npm run create-platform-admin -w @plataforma/api -- admin@exemplo.com "Seu Nome" "SenhaForte123"
+npm run create-platform-admin -w @jarvis/api -- admin@exemplo.com "Seu Nome" "SenhaForte123"
 npm run dev:api                   # http://localhost:3200  (documentação da API pública em /api/v1/docs)
 npm run dev:web                   # http://localhost:5190
-npm run worker -w @plataforma/api # sessões de WhatsApp (processo separado)
+npm run worker -w @jarvis/api # sessões de WhatsApp (processo separado)
 ```
 
 `WA_DRIVER=simulator` no `.env` para desenvolver sem número real; `WA_DRIVER=baileys` para o WhatsApp de verdade.
@@ -39,7 +39,7 @@ IA: cada empresa cadastra o próprio provedor (Google Gemini, compatível com Op
 ## Testes
 
 ```bash
-npm test   # 133 testes de integração contra o banco plataforma_test (recriado a cada execução)
+npm test   # 133 testes de integração contra o banco jarvis_test (recriado a cada execução)
 ```
 
 Cobrem todos os módulos (contas e segurança, isolamento entre empresas no banco e na API, WhatsApp simulado de ponta a ponta,

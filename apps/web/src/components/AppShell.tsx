@@ -16,7 +16,7 @@ function usePersistent(key: string, initial: boolean): [boolean, (v: boolean) =>
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   const { me } = useAuth();
-  const name = me?.tenant.settings.platformName || me?.tenant.name || 'Plataforma';
+  const name = me?.tenant.settings.platformName || me?.tenant.name || 'Jarvis';
   return (
     <div className="flex h-14 items-center gap-2.5 px-4">
       {me?.tenant.hasLogo

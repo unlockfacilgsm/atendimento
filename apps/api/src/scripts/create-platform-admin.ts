@@ -1,9 +1,9 @@
-import { emailSchema, passwordSchema } from '@plataforma/shared';
+import { emailSchema, passwordSchema } from '@jarvis/shared';
 import { withSystem, closePools } from '../db/pool.js';
 import { hashPassword } from '../lib/crypto.js';
 import { audit } from '../lib/audit.js';
 
-// Uso: npm run create-platform-admin -w @plataforma/api -- <email> "<nome>" <senha>
+// Uso: npm run create-platform-admin -w @jarvis/api -- <email> "<nome>" <senha>
 // Cria (ou promove) um administrador geral do SaaS. Só pela linha de comando:
 // não existe rota HTTP que crie administrador do SaaS.
 async function main() {

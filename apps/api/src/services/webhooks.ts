@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import type { WebhookEvent } from '@plataforma/shared';
+import type { WebhookEvent } from '@jarvis/shared';
 import { withSystem, type Db } from '../db/pool.js';
 import { decryptSecret } from '../lib/crypto.js';
 import { assertPublicUrl, safeFetch } from '../lib/safe-fetch.js';
@@ -90,7 +90,7 @@ export async function deliverOne(d: Claimed): Promise<{ ok: boolean; status: num
     const res = await safeFetch(d.url, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
       headers: {
-        'content-type': 'application/json', 'user-agent': 'Plataforma-Webhooks/1.0',
+        'content-type': 'application/json', 'user-agent': 'Jarvis-Webhooks/1.0',
         'x-webhook-event': d.event, 'x-webhook-id': d.event_id, 'x-webhook-timestamp': ts, 'x-webhook-signature': signPayload(secret, ts, body),
       },
       body,

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, CheckCircle2, Circle, Clock3, CreditCard, Palette, Smartphone, UsersRound, Workflow } from 'lucide-react';
-import { DEFAULT_TENANT_SETTINGS } from '@plataforma/shared';
+import { DEFAULT_TENANT_SETTINGS } from '@jarvis/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { SUB_STATUS, fmtDate } from '../../lib/format';

@@ -6,23 +6,23 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN npm ci --workspace @plataforma/shared --workspace @plataforma/api --include-workspace-root=false
+RUN npm ci --workspace @jarvis/shared --workspace @jarvis/api --include-workspace-root=false
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN npm run build -w @plataforma/shared && npm run build -w @plataforma/api \
- && npm prune --omit=dev --workspace @plataforma/shared --workspace @plataforma/api
+RUN npm run build -w @jarvis/shared && npm run build -w @jarvis/api \
+ && npm prune --omit=dev --workspace @jarvis/shared --workspace @jarvis/api
 
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production
 WORKDIR /app
-RUN useradd --system --uid 10001 --home /app plataforma && mkdir -p /data/storage && chown plataforma /data/storage
-COPY --from=build --chown=plataforma /src/node_modules ./node_modules
-COPY --from=build --chown=plataforma /src/packages/shared/package.json ./packages/shared/package.json
-COPY --from=build --chown=plataforma /src/packages/shared/dist ./packages/shared/dist
-COPY --from=build --chown=plataforma /src/apps/api/package.json ./apps/api/package.json
-COPY --from=build --chown=plataforma /src/apps/api/dist ./apps/api/dist
-COPY --from=build --chown=plataforma /src/apps/api/migrations ./apps/api/migrations
-USER plataforma
+RUN useradd --system --uid 10001 --home /app jarvis && mkdir -p /data/storage && chown jarvis /data/storage
+COPY --from=build --chown=jarvis /src/node_modules ./node_modules
+COPY --from=build --chown=jarvis /src/packages/shared/package.json ./packages/shared/package.json
+COPY --from=build --chown=jarvis /src/packages/shared/dist ./packages/shared/dist
+COPY --from=build --chown=jarvis /src/apps/api/package.json ./apps/api/package.json
+COPY --from=build --chown=jarvis /src/apps/api/dist ./apps/api/dist
+COPY --from=build --chown=jarvis /src/apps/api/migrations ./apps/api/migrations
+USER jarvis
 WORKDIR /app/apps/api
 ENV STORAGE_DIR=/data/storage
 EXPOSE 3200

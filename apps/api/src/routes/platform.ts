@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
-import { FEATURE_KEYS, LIMIT_KEYS, SUBSCRIPTION_STATUS, emailSchema, loginSchema, passwordSchema, type FeatureKey, type LimitKey } from '@plataforma/shared';
+import { FEATURE_KEYS, LIMIT_KEYS, SUBSCRIPTION_STATUS, emailSchema, loginSchema, passwordSchema, type FeatureKey, type LimitKey } from '@jarvis/shared';
 import { withSystem } from '../db/pool.js';
 import { AppError, badRequest, notFound, unauthorized } from '../lib/errors.js';
 import { decryptSecret, encryptSecret, temporaryPassword } from '../lib/crypto.js';
@@ -79,7 +79,7 @@ export async function platformRoutes(app: FastifyInstance) {
     const u = (await withSystem(db => db.query('SELECT email FROM users WHERE id = $1', [a.userId]))).rows[0];
     const secret = authenticator.generateSecret();
     await withSystem(db => db.query('UPDATE platform_admins SET totp_secret_enc = $2 WHERE user_id = $1', [a.userId, encryptSecret(secret, `totp:${a.userId}`)]));
-    const uri = authenticator.keyuri(u.email, 'Plataforma (SaaS)', secret);
+    const uri = authenticator.keyuri(u.email, 'Jarvis (SaaS)', secret);
     return { secret, qr: await QRCode.toDataURL(uri, { margin: 1, width: 220 }) };
   });
 

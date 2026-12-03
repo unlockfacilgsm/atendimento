@@ -2,7 +2,7 @@
 # Backup completo (banco + arquivos) do ambiente de produção em docker compose.
 # Uso (na raiz do projeto):  infra/backup/backup.sh
 # Agendar diariamente (crontab -e):
-#   30 3 * * * cd /opt/plataforma && infra/backup/backup.sh >> /var/log/plataforma-backup.log 2>&1
+#   30 3 * * * cd /opt/jarvis && infra/backup/backup.sh >> /var/log/jarvis-backup.log 2>&1
 #
 # Gera em $BACKUP_DIR:
 #   db-AAAAMMDD-HHMM.dump       pg_dump formato custom (restaura com pg_restore)
@@ -18,14 +18,14 @@ ENV_FILE="$ROOT/infra/.env.prod"
 COMPOSE=(docker compose -f "$ROOT/infra/docker-compose.prod.yml" --env-file "$ENV_FILE")
 # shellcheck disable=SC1090
 set -a; source "$ENV_FILE"; set +a
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/plataforma}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/jarvis}"
 KEEP="${BACKUP_KEEP_DAYS:-14}"
 STAMP="$(date +%Y%m%d-%H%M)"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 
 echo "[backup] $(date -Is) banco…"
-"${COMPOSE[@]}" exec -T postgres pg_dump -U plataforma_owner -d plataforma -Fc --no-owner > "$BACKUP_DIR/db-$STAMP.dump.part"
+"${COMPOSE[@]}" exec -T postgres pg_dump -U jarvis_owner -d jarvis -Fc --no-owner > "$BACKUP_DIR/db-$STAMP.dump.part"
 mv "$BACKUP_DIR/db-$STAMP.dump.part" "$BACKUP_DIR/db-$STAMP.dump"
 
 echo "[backup] arquivos…"

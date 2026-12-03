@@ -1,14 +1,14 @@
 # Infraestrutura local de desenvolvimento. Portas escolhidas para não colidir
 # com outros projetos da máquina (Postgres 5441, Redis 6381).
-name: plataforma
+name: jarvis
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: plataforma-pg
+    container_name: jarvis-pg
     ports: ["127.0.0.1:5441:5432"]   # só nesta máquina (F-15)
     environment:
-      POSTGRES_DB: plataforma
-      POSTGRES_USER: plataforma_owner
+      POSTGRES_DB: jarvis
+      POSTGRES_USER: jarvis_owner
       POSTGRES_PASSWORD: ${PG_OWNER_PASSWORD:-dev_owner_pw}
       APP_USER_PASSWORD: ${PG_APP_PASSWORD:-dev_app_pw}
       APP_SYSTEM_PASSWORD: ${PG_SYSTEM_PASSWORD:-dev_system_pw}
@@ -16,14 +16,14 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U plataforma_owner -d plataforma"]
+      test: ["CMD-SHELL", "pg_isready -U jarvis_owner -d jarvis"]
       interval: 5s
       retries: 20
     restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    container_name: plataforma-redis
+    container_name: jarvis-redis
     ports: ["127.0.0.1:6381:6379"]
     command: ["redis-server", "--appendonly", "yes"]
     volumes: [redisdata:/data]

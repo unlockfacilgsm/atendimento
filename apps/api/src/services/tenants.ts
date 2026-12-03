@@ -1,4 +1,4 @@
-import { DEFAULT_TENANT_SETTINGS, SYSTEM_ROLES, type TenantSettings } from '@plataforma/shared';
+import { DEFAULT_TENANT_SETTINGS, SYSTEM_ROLES, type TenantSettings } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, conflict } from '../lib/errors.js';
 import { hashPassword } from '../lib/crypto.js';

@@ -56,29 +56,29 @@ describe('cadastro e login', () => {
     const noHeader = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh } });
     expect(noHeader.statusCode).toBe(403);
 
-    const r1 = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'plataforma' } });
+    const r1 = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'jarvis' } });
     expect(r1.statusCode).toBe(200);
     const newRefresh = cookieFrom(r1, 'rt')!;
     expect(newRefresh).toBeTruthy();
     expect(newRefresh).not.toBe(c.refresh);
 
     // Outra aba, logo em seguida, com o token antigo: aceito sem regravar o cookie.
-    const r2 = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'plataforma' } });
+    const r2 = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'jarvis' } });
     expect(r2.statusCode).toBe(200);
     expect(cookieFrom(r2, 'rt')).toBeUndefined();
 
     // Fora da janela de tolerância, o token antigo derruba a sessão inteira.
     await withSystem(db => db.query(`UPDATE sessions SET rotated_at = now() - interval '5 minutes' WHERE refresh_hash = $1`, [sha256(newRefresh)]));
-    const reuse = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'plataforma' } });
+    const reuse = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'jarvis' } });
     expect(reuse.statusCode).toBe(401);
-    const after = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: newRefresh }, headers: { 'x-requested-with': 'plataforma' } });
+    const after = await app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { rt: newRefresh }, headers: { 'x-requested-with': 'jarvis' } });
     expect(after.statusCode).toBe(401);
   });
 
   it('logout revoga a sessão (o access token para de valer)', async () => {
     const c = await signup();
     const app = await getApp();
-    await app.inject({ method: 'POST', url: '/api/auth/logout', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'plataforma' } });
+    await app.inject({ method: 'POST', url: '/api/auth/logout', cookies: { rt: c.refresh }, headers: { 'x-requested-with': 'jarvis' } });
     const me = await app.inject({ method: 'GET', url: '/api/auth/me', headers: auth(c.token) });
     expect(me.statusCode).toBe(401);
   });

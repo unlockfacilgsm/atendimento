@@ -43,7 +43,7 @@ describe('TOTP do administrador do SaaS (F-08)', () => {
 describe('driver de e-mail Resend (API simulada)', () => {
   const original = { ...config.email };
   afterEach(() => { Object.assign(config.email, original); vi.restoreAllMocks(); });
-  const useResend = () => Object.assign(config.email, { driver: 'resend', resendKey: 're_teste_falso', from: 'Central <nao-responda@exemplo.dev>' });
+  const useResend = () => Object.assign(config.email, { driver: 'resend', resendKey: 're_teste_falso', from: 'Jarvis <nao-responda@exemplo.dev>' });
 
   it('envia com Bearer, User-Agent, Idempotency-Key e corpo correto', async () => {
     useResend();
@@ -55,7 +55,7 @@ describe('driver de e-mail Resend (API simulada)', () => {
     expect(h.Authorization).toBe('Bearer re_teste_falso');
     expect(h['User-Agent']).toBeTruthy();
     expect(h['Idempotency-Key']).toBe('code-1');
-    expect(JSON.parse(init!.body as string)).toMatchObject({ from: 'Central <nao-responda@exemplo.dev>', to: ['x@exemplo.dev'], subject: 'Assunto', tags: [{ name: 'kind', value: 'login_code' }] });
+    expect(JSON.parse(init!.body as string)).toMatchObject({ from: 'Jarvis <nao-responda@exemplo.dev>', to: ['x@exemplo.dev'], subject: 'Assunto', tags: [{ name: 'kind', value: 'login_code' }] });
   });
 
   it('domínio não verificado (403) vira erro sem repetir; 429/5xx tenta de novo uma vez', async () => {

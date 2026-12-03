@@ -41,7 +41,7 @@ async function sendViaResend(msg: EmailMessage): Promise<string> {
     Authorization: `Bearer ${config.email.resendKey}`,
     'Content-Type': 'application/json',
     // O Resend recusa (403) requisições sem User-Agent.
-    'User-Agent': 'plataforma-atendimento/1.0',
+    'User-Agent': 'jarvis/1.0',
   };
   if (msg.idempotencyKey) headers['Idempotency-Key'] = msg.idempotencyKey.slice(0, 256);
   let res: Response;

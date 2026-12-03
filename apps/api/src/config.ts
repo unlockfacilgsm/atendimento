@@ -21,7 +21,7 @@ const env = z.object({
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM_EMAIL: z.string().optional(),
   APP_URL: z.string().url().optional(),
-  APP_NAME: z.string().trim().min(2).max(60).default('Central de Atendimento'),
+  APP_NAME: z.string().trim().min(2).max(60).default('Jarvis'),
   EMAIL_DRIVER: z.enum(['resend', 'log']).optional(),
   // Código por e-mail depois da senha (1 = ligado). Nos testes automáticos antigos fica desligado.
   AUTH_LOGIN_EMAIL_CODE: z.enum(['0', '1']).optional(),

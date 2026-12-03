@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImageIcon, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
-import { TEMPLATE_VARS, renderTemplate, timeValues } from '@plataforma/shared';
+import { TEMPLATE_VARS, renderTemplate, timeValues } from '@jarvis/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Modal, PageHeader, Select, Textarea, useToast } from '../../components/ui';

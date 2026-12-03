@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Permission, TenantSettings } from '@plataforma/shared';
+import type { Permission, TenantSettings } from '@jarvis/shared';
 import { api } from './api';
 import { applyPrimary, setTenantTheme } from './theme';
 import { setFormatPrefs } from './format';

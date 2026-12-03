@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import type { ApiScope } from '@plataforma/shared';
+import type { ApiScope } from '@jarvis/shared';
 import { systemPool, withTenant, type Db } from '../db/pool.js';
 import { sha256 } from '../lib/crypto.js';
 import { AppError, forbidden, unauthorized } from '../lib/errors.js';

@@ -1,4 +1,4 @@
-import type { BotGraph, BusinessHours } from '@plataforma/shared';
+import type { BotGraph, BusinessHours } from '@jarvis/shared';
 import type { Db } from '../../db/pool.js';
 import { badRequest } from '../../lib/errors.js';
 import {

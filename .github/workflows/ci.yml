@@ -32,6 +32,6 @@ jobs:
       - name: Testes de integração (API real + Postgres/Redis)
         run: npm test
       - name: Build do painel
-        run: npm run build -w @plataforma/web
+        run: npm run build -w @jarvis/web
       - name: Auditoria de dependências (só alta/crítica)
         run: npm audit --omit=dev --audit-level=high

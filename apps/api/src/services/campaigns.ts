@@ -1,4 +1,4 @@
-import { isOpenAt, renderTemplate } from '@plataforma/shared';
+import { isOpenAt, renderTemplate } from '@jarvis/shared';
 import { withSystem, type Db } from '../db/pool.js';
 import { AppError } from '../lib/errors.js';
 import { addEvent, queueSystemMessage, runAfterCommit, templateValues, tenantAttendance, type AfterCommit } from './attendance.js';

@@ -46,5 +46,5 @@ END $$;
 
 REVOKE ALL ON FUNCTION find_or_create_user(citext, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION admin_reset_password(uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION find_or_create_user(citext, text, text) TO plataforma_app;
-GRANT EXECUTE ON FUNCTION admin_reset_password(uuid, text) TO plataforma_app;
+GRANT EXECUTE ON FUNCTION find_or_create_user(citext, text, text) TO jarvis_app;
+GRANT EXECUTE ON FUNCTION admin_reset_password(uuid, text) TO jarvis_app;

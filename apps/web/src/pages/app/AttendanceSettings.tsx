@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { TEMPLATE_VARS, type AttendanceSettings } from '@plataforma/shared';
+import { TEMPLATE_VARS, type AttendanceSettings } from '@jarvis/shared';
 import { api, errorMessage } from '../../lib/api';
 import { Button, Card, CardHeader, Checkbox, ErrorBlock, Field, Input, LoadingBlock, Select, Textarea, useToast } from '../../components/ui';
 

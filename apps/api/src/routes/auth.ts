@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { loginSchema, passwordSchema } from '@plataforma/shared';
+import { loginSchema, passwordSchema } from '@jarvis/shared';
 import { withSystem } from '../db/pool.js';
 import { AppError, unauthorized } from '../lib/errors.js';
 import { hashPassword, verifyPassword } from '../lib/crypto.js';

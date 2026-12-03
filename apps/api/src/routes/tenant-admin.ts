@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { tenantSettingsSchema } from '@plataforma/shared';
+import { tenantSettingsSchema } from '@jarvis/shared';
 import { withSystem } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';

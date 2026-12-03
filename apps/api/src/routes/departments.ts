@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { attendanceSettingsSchema, DEFAULT_ATTENDANCE, hexColor } from '@plataforma/shared';
+import { attendanceSettingsSchema, DEFAULT_ATTENDANCE, hexColor } from '@jarvis/shared';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { publishTenant } from '../lib/realtime-bus.js';

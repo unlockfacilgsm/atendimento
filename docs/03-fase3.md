@@ -3,7 +3,7 @@
 ## Tecnologia
 
 A mesma da integração auditada: **@whiskeysockets/baileys 7.0.0-rc14** (versão fixada, conexão por QR Code, sem a
-API oficial da Meta). Verificado contra o servidor real do WhatsApp: o QR é gerado (`npm run check-baileys -w @plataforma/api`,
+API oficial da Meta). Verificado contra o servidor real do WhatsApp: o QR é gerado (`npm run check-baileys -w @jarvis/api`,
 que não vincula nenhum aparelho).
 
 O que mudou em relação à integração antiga, sem trocar de biblioteca:
@@ -65,7 +65,7 @@ Em produção o simulador é proibido (o servidor não sobe).
 ## Validação com número real (pendente, depende de você)
 
 1. Em `apps/api/.env`, `WA_DRIVER=baileys`.
-2. `npm run dev:api` e `npm run worker -w @plataforma/api`.
+2. `npm run dev:api` e `npm run worker -w @jarvis/api`.
 3. Configurações → WhatsApp → Adicionar número → ler o QR com o celular de **teste**.
 
 Não use o número que já está conectado em outro sistema: os dois responderiam ao mesmo tempo.

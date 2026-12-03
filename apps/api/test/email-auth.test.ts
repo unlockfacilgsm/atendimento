@@ -171,7 +171,7 @@ describe('recuperação de senha por código', () => {
     const r = await post('/api/auth/password/reset', { challengeId: f.json().challengeId, code, newPassword });
     expect(r.statusCode).toBe(200);
     expect((await inject({ method: 'GET', url: '/api/auth/me', headers: auth(c.token) })).statusCode).toBe(401);
-    const refresh = await inject({ method: 'POST', url: '/api/auth/refresh', headers: { 'x-requested-with': 'plataforma' }, cookies: { rt: c.refresh } });
+    const refresh = await inject({ method: 'POST', url: '/api/auth/refresh', headers: { 'x-requested-with': 'jarvis' }, cookies: { rt: c.refresh } });
     expect(refresh.statusCode).toBe(401);
     const devices = await withSystem(async db => (await db.query(
       `SELECT count(*)::int AS n FROM trusted_devices d JOIN users u ON u.id = d.user_id WHERE u.email = $1 AND d.revoked_at IS NULL`, [c.email],

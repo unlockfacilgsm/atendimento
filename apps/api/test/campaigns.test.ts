@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOpenAt } from '@plataforma/shared';
+import { isOpenAt } from '@jarvis/shared';
 import { systemPool } from '../src/db/pool.js';
 import { inWindow, tickCampaigns, tickFollowups, tickScheduled } from '../src/services/campaigns.js';
 import { auth, getApp, signup, type Company } from './helpers.js';

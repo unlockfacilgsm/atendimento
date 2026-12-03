@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, KeyRound, Pencil, Plus, RefreshCw, RotateCcw, Send, Trash2, Webhook } from 'lucide-react';
-import { API_SCOPES, WEBHOOK_EVENTS, type ApiScope, type WebhookEvent } from '@plataforma/shared';
+import { API_SCOPES, WEBHOOK_EVENTS, type ApiScope, type WebhookEvent } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import {

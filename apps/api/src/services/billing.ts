@@ -1,4 +1,4 @@
-import type { PlanFeatures, PlanLimits, SubscriptionStatus } from '@plataforma/shared';
+import type { PlanFeatures, PlanLimits, SubscriptionStatus } from '@jarvis/shared';
 import { config } from '../config.js';
 import { withSystem, type Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';

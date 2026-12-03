@@ -1,5 +1,5 @@
 import { authenticator } from 'otplib';
-import { isPermission, type Permission } from '@plataforma/shared';
+import { isPermission, type Permission } from '@jarvis/shared';
 import { authFlags, config } from '../config.js';
 import { templates, type EmailMessage } from '../lib/email.js';
 import { checkCode, deliver, issueCode, notify, type Challenge } from './email-codes.js';

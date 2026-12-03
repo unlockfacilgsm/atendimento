@@ -19,7 +19,7 @@ function createClient(kind: Kind) {
     // Uma única renovação por vez, mesmo com várias requisições caindo juntas.
     refreshing ??= (async () => {
       try {
-        const res = await fetch(REFRESH_URL[kind], { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'plataforma' } });
+        const res = await fetch(REFRESH_URL[kind], { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'jarvis' } });
         if (!res.ok) { token = null; return false; }
         token = (await res.json()).accessToken;
         return true;
@@ -33,7 +33,7 @@ function createClient(kind: Kind) {
   }
 
   async function request<T>(method: string, url: string, body?: unknown, retry = true): Promise<T> {
-    const headers: Record<string, string> = { 'X-Requested-With': 'plataforma' };
+    const headers: Record<string, string> = { 'X-Requested-With': 'jarvis' };
     const isForm = body instanceof FormData;
     if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;

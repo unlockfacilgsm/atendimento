@@ -6,7 +6,7 @@ Revisão feita na Fase 10 (26/11/2026). Os itens marcados com 🧪 têm teste au
 
 - 🧪 Toda tabela com `tenant_id` tem **Row-Level Security ligado e forçado** com política de isolamento (o teste percorre o banco inteiro:
   qualquer tabela nova sem RLS quebra o teste).
-- A empresa vem do token de login, nunca do que o navegador manda. As rotas de empresa usam o papel `plataforma_app`, que
+- A empresa vem do token de login, nunca do que o navegador manda. As rotas de empresa usam o papel `jarvis_app`, que
   🧪 não ignora RLS e 🧪 não lê as sessões do WhatsApp (`wa_auth`).
 - 🧪 Testes de isolamento em cada módulo (conversas, contatos, CRM, chatbots, IA, campanhas, API pública, webhooks).
 

@@ -1,19 +1,19 @@
 {
-  "name": "plataforma",
+  "name": "jarvis",
   "private": true,
   "version": "0.1.0",
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
-    "build:shared": "npm run build -w @plataforma/shared",
-    "migrate": "npm run migrate -w @plataforma/api",
-    "seed": "npm run seed -w @plataforma/api",
-    "dev:api": "npm run dev -w @plataforma/api",
-    "dev:web": "npm run dev -w @plataforma/web",
-    "test": "npm run test -w @plataforma/api",
-    "typecheck": "npm run build:shared && npm run typecheck -w @plataforma/api && npm run typecheck -w @plataforma/web",
-    "ci": "npm run typecheck && npm test && npm run build -w @plataforma/web && npm audit --omit=dev --audit-level=high"
+    "build:shared": "npm run build -w @jarvis/shared",
+    "migrate": "npm run migrate -w @jarvis/api",
+    "seed": "npm run seed -w @jarvis/api",
+    "dev:api": "npm run dev -w @jarvis/api",
+    "dev:web": "npm run dev -w @jarvis/web",
+    "test": "npm run test -w @jarvis/api",
+    "typecheck": "npm run build:shared && npm run typecheck -w @jarvis/api && npm run typecheck -w @jarvis/web",
+    "ci": "npm run typecheck && npm test && npm run build -w @jarvis/web && npm audit --omit=dev --audit-level=high"
   },
   "engines": { "node": ">=22" }
 }

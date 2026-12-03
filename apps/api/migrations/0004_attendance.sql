@@ -114,8 +114,8 @@ CREATE UNIQUE INDEX quick_replies_shortcut_uq ON quick_replies
 CREATE TRIGGER quick_replies_touch BEFORE UPDATE ON quick_replies FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON departments, department_members, agent_status, conversation_notes, quick_replies TO plataforma_app;
-GRANT SELECT, INSERT ON conversation_events TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON departments, department_members, agent_status, conversation_notes, quick_replies TO jarvis_app;
+GRANT SELECT, INSERT ON conversation_events TO jarvis_app;
 
 ALTER TABLE departments ENABLE ROW LEVEL SECURITY;          ALTER TABLE departments FORCE ROW LEVEL SECURITY;
 ALTER TABLE department_members ENABLE ROW LEVEL SECURITY;   ALTER TABLE department_members FORCE ROW LEVEL SECURITY;
@@ -131,9 +131,9 @@ CREATE POLICY tenant_isolation ON conversation_events USING (tenant_id = app_ten
 CREATE POLICY tenant_isolation ON conversation_notes USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant());
 CREATE POLICY tenant_isolation ON quick_replies USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant());
 
-CREATE POLICY owner_all ON departments TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON department_members TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON agent_status TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON conversation_events TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON conversation_notes TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON quick_replies TO plataforma_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON departments TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON department_members TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON agent_status TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON conversation_events TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON conversation_notes TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON quick_replies TO jarvis_owner USING (true) WITH CHECK (true);

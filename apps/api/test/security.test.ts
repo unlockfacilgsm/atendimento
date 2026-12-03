@@ -23,10 +23,10 @@ describe('revisão de segurança (verificações automáticas)', () => {
   });
 
   it('papéis do banco: o da API não ignora RLS e não lê sessões do WhatsApp', async () => {
-    const roles = Object.fromEntries((await systemPool.query(`SELECT rolname, rolbypassrls, rolsuper FROM pg_roles WHERE rolname LIKE 'plataforma_%'`)).rows.map(r => [r.rolname, r]));
-    expect(roles.plataforma_app).toMatchObject({ rolbypassrls: false, rolsuper: false });
-    expect(roles.plataforma_system.rolsuper).toBe(false);
-    const priv = (await systemPool.query(`SELECT has_table_privilege('plataforma_app', 'app.wa_auth', 'SELECT') AS wa_auth`)).rows[0];
+    const roles = Object.fromEntries((await systemPool.query(`SELECT rolname, rolbypassrls, rolsuper FROM pg_roles WHERE rolname LIKE 'jarvis_%'`)).rows.map(r => [r.rolname, r]));
+    expect(roles.jarvis_app).toMatchObject({ rolbypassrls: false, rolsuper: false });
+    expect(roles.jarvis_system.rolsuper).toBe(false);
+    const priv = (await systemPool.query(`SELECT has_table_privilege('jarvis_app', 'app.wa_auth', 'SELECT') AS wa_auth`)).rows[0];
     expect(priv.wa_auth).toBe(false);
   });
 

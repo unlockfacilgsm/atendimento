@@ -1,4 +1,4 @@
-import { LIMIT_KEYS, type FeatureKey, type LimitKey, type PlanFeatures, type PlanLimits } from '@plataforma/shared';
+import { LIMIT_KEYS, type FeatureKey, type LimitKey, type PlanFeatures, type PlanLimits } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { forbidden, limitReached } from '../lib/errors.js';
 

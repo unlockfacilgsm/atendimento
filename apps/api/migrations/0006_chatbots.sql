@@ -85,10 +85,10 @@ CREATE TABLE conversation_ratings (
 CREATE INDEX conversation_ratings_tenant_idx ON conversation_ratings (tenant_id, created_at DESC);
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON chatbots TO plataforma_app;
-GRANT SELECT, INSERT ON chatbot_versions, conversation_ratings TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE ON bot_sessions TO plataforma_app;
-GRANT SELECT ON bot_steps TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON chatbots TO jarvis_app;
+GRANT SELECT, INSERT ON chatbot_versions, conversation_ratings TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE ON bot_sessions TO jarvis_app;
+GRANT SELECT ON bot_steps TO jarvis_app;
 
 DO $$
 DECLARE t text;
@@ -97,6 +97,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

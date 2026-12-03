@@ -45,8 +45,8 @@ CREATE TABLE team_reads (
   PRIMARY KEY (channel_id, user_id)
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON team_channels, team_channel_members, team_reads TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE ON team_messages TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON team_channels, team_channel_members, team_reads TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE ON team_messages TO jarvis_app;
 
 DO $$
 DECLARE t text;
@@ -55,6 +55,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

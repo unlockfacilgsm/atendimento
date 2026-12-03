@@ -6,10 +6,10 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
-RUN npm ci --workspace @plataforma/shared --workspace @plataforma/web --include-workspace-root=false
+RUN npm ci --workspace @jarvis/shared --workspace @jarvis/web --include-workspace-root=false
 COPY packages/shared packages/shared
 COPY apps/web apps/web
-RUN npm run build -w @plataforma/shared && npm run build -w @plataforma/web
+RUN npm run build -w @jarvis/shared && npm run build -w @jarvis/web
 
 FROM caddy:2.10-alpine
 COPY infra/Caddyfile /etc/caddy/Caddyfile

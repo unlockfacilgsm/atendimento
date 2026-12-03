@@ -2,7 +2,7 @@ import {
   BarChart3, Bot, CalendarClock, Contact, KanbanSquare, LayoutDashboard, Megaphone, MessagesSquare, Plug, Settings, Sparkles, UsersRound, Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { Permission } from '@plataforma/shared';
+import type { Permission } from '@jarvis/shared';
 
 export interface ModuleDef {
   path: string;

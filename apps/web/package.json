@@ -1,5 +1,5 @@
 {
-  "name": "@plataforma/web",
+  "name": "@jarvis/web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@plataforma/shared": "0.1.0",
+    "@jarvis/shared": "0.1.0",
     "@tanstack/react-query": "^5.108.4",
     "@xyflow/react": "12.12.1",
     "lucide-react": "^1.81.0",

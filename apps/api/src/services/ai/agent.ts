@@ -1,4 +1,4 @@
-import { firstName, isOpenAt, timeValues, type BusinessHours } from '@plataforma/shared';
+import { firstName, isOpenAt, timeValues, type BusinessHours } from '@jarvis/shared';
 import { withSystem, type Db } from '../../db/pool.js';
 import { decryptSecret } from '../../lib/crypto.js';
 import { badRequest } from '../../lib/errors.js';

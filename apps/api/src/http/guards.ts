@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodType, output } from 'zod';
-import type { Permission } from '@plataforma/shared';
+import type { Permission } from '@jarvis/shared';
 import { config } from '../config.js';
 import { withTenant, type Db } from '../db/pool.js';
 import { AppError, badRequest, forbidden, unauthorized } from '../lib/errors.js';
@@ -104,5 +104,5 @@ export function clearRefreshCookie(reply: FastifyReply, kind: 'tenant' | 'platfo
 }
 
 export function requireCsrfHeader(req: FastifyRequest) {
-  if (req.headers['x-requested-with'] !== 'plataforma') throw forbidden('Requisição recusada.', 'csrf');
+  if (req.headers['x-requested-with'] !== 'jarvis') throw forbidden('Requisição recusada.', 'csrf');
 }

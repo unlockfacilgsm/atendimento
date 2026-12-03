@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building, KeyRound, LogOut, Mail, Pencil, Plus, RotateCw, ShieldCheck, Trash2, UserPlus, UsersRound, X } from 'lucide-react';
 import { DepartmentsTab } from './Departments';
-import { PERMISSIONS, PERMISSION_GROUPS, type Permission } from '@plataforma/shared';
+import { PERMISSIONS, PERMISSION_GROUPS, type Permission } from '@jarvis/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { fmtRelative } from '../../lib/format';

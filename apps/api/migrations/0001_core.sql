@@ -2,7 +2,7 @@
 -- planos, assinaturas, pagamentos e auditoria.
 --
 -- Regra de isolamento: toda tabela com tenant_id tem RLS FORÇADO. O papel
--- plataforma_app (usado pelas rotas de empresa) só enxerga linhas da empresa
+-- jarvis_app (usado pelas rotas de empresa) só enxerga linhas da empresa
 -- definida em app.tenant_id para a transação (ver db/pool.ts: withTenant).
 
 CREATE OR REPLACE FUNCTION app_tenant() RETURNS uuid
@@ -197,19 +197,19 @@ CREATE INDEX audit_logs_tenant_idx ON audit_logs (tenant_id, created_at DESC);
 CREATE INDEX audit_logs_created_idx ON audit_logs (created_at DESC);
 
 -- ================================================================ permissões do banco
-GRANT USAGE ON SCHEMA app TO plataforma_app, plataforma_system;
-GRANT ALL ON ALL TABLES IN SCHEMA app TO plataforma_system;
-GRANT USAGE ON ALL SEQUENCES IN SCHEMA app TO plataforma_app, plataforma_system;
+GRANT USAGE ON SCHEMA app TO jarvis_app, jarvis_system;
+GRANT ALL ON ALL TABLES IN SCHEMA app TO jarvis_system;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA app TO jarvis_app, jarvis_system;
 
-GRANT SELECT ON plans TO plataforma_app;
-GRANT SELECT, UPDATE (name, settings, logo_path) ON tenants TO plataforma_app;
+GRANT SELECT ON plans TO jarvis_app;
+GRANT SELECT, UPDATE (name, settings, logo_path) ON tenants TO jarvis_app;
 -- Identidade: a empresa lê nome/e-mail de quem é dela e não troca e-mail nem senha
 -- por aqui (reset de senha passa por uma regra no serviço, com o papel de sistema).
-GRANT SELECT (id, email, name, disabled, last_login_at, must_change_password, created_at) ON users TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON roles, memberships TO plataforma_app;
-GRANT SELECT, UPDATE (revoked_at, revoked_reason) ON sessions TO plataforma_app;
-GRANT SELECT ON subscriptions, subscription_events, payments TO plataforma_app;
-GRANT SELECT, INSERT ON audit_logs TO plataforma_app;
+GRANT SELECT (id, email, name, disabled, last_login_at, must_change_password, created_at) ON users TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON roles, memberships TO jarvis_app;
+GRANT SELECT, UPDATE (revoked_at, revoked_reason) ON sessions TO jarvis_app;
+GRANT SELECT ON subscriptions, subscription_events, payments TO jarvis_app;
+GRANT SELECT, INSERT ON audit_logs TO jarvis_app;
 
 -- ================================================================ Row-Level Security
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;            ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
@@ -237,17 +237,17 @@ CREATE POLICY tenant_isolation ON audit_logs USING (tenant_id = app_tenant()) WI
 
 -- O papel de sistema ignora RLS (BYPASSRLS), mas FORCE vale para o dono:
 -- deixamos o dono passar para as migrations conseguirem manipular dados.
-CREATE POLICY owner_all ON tenants TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON users TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON roles TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON memberships TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON sessions TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON subscriptions TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON subscription_events TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON payments TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON audit_logs TO plataforma_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON tenants TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON users TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON roles TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON memberships TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON sessions TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON subscriptions TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON subscription_events TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON payments TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON audit_logs TO jarvis_owner USING (true) WITH CHECK (true);
 
 -- Tabelas criadas em migrations futuras: o papel de sistema recebe acesso total
 -- automaticamente; o papel da aplicação recebe grants explícitos em cada migration.
-ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT ALL ON TABLES TO plataforma_system;
-ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT USAGE ON SEQUENCES TO plataforma_system, plataforma_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT ALL ON TABLES TO jarvis_system;
+ALTER DEFAULT PRIVILEGES IN SCHEMA app GRANT USAGE ON SEQUENCES TO jarvis_system, jarvis_app;

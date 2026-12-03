@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
-import { FEATURE_KEYS, LIMIT_KEYS, type FeatureKey, type LimitKey } from '@plataforma/shared';
+import { FEATURE_KEYS, LIMIT_KEYS, type FeatureKey, type LimitKey } from '@jarvis/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { fmtMoney } from '../../lib/format';

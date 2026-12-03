@@ -1,7 +1,7 @@
 import { patchSchema } from '../lib/zod.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { hexColor } from '@plataforma/shared';
+import { hexColor } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { publishTenant } from '../lib/realtime-bus.js';

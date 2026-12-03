@@ -1,4 +1,4 @@
-import type { Permission } from '@plataforma/shared';
+import type { Permission } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { withSystem } from '../db/pool.js';
 import { audit } from '../lib/audit.js';

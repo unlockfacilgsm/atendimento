@@ -34,7 +34,7 @@ há 15 dias → suspensa (bloqueia o acesso); cancelamento agendado → cancelad
 ## Isolamento entre empresas (3 camadas)
 
 1. Toda tabela de empresa tem `tenant_id`; a empresa vem do token, nunca do navegador.
-2. As rotas de empresa usam o papel de banco `plataforma_app`, **sem BYPASSRLS**, dentro de `withTenant()`.
+2. As rotas de empresa usam o papel de banco `jarvis_app`, **sem BYPASSRLS**, dentro de `withTenant()`.
    O Row-Level Security do Postgres só mostra linhas da empresa da transação. Testado: consulta sem
    filtro vê só a própria empresa; sem empresa definida vê zero linhas; inserir com tenant_id alheio falha.
 3. O papel da aplicação não lê hash de senha, não altera e-mails e não vê administradores do SaaS.
@@ -55,7 +55,7 @@ Limite por empresa: 3.000 requisições/min (Redis), além do limite por IP.
 ## Pendências que dependem de você
 
 - **Preços dos planos são provisórios** (Básico R$ 97, Profissional R$ 197, Empresarial R$ 397). Ajuste em `/saas/planos`.
-- Nome do produto (hoje "Plataforma").
+- Nome do produto (definido em 03/12/2026: Jarvis).
 
 ## Decisões técnicas
 

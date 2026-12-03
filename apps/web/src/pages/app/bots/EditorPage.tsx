@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { AlertTriangle, ArrowLeft, Check, Copy, FlaskConical, History, ListChecks, Redo2, Rocket, Settings2, Trash2, Undo2 } from 'lucide-react';
-import { BLOCKS, BLOCK_ORDER, TRIGGER_TYPES, validateGraph, type BotGraph, type BotNodeType, type GraphIssue } from '@plataforma/shared';
+import { BLOCKS, BLOCK_ORDER, TRIGGER_TYPES, validateGraph, type BotGraph, type BotNodeType, type GraphIssue } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { fmtDateTime } from '../../../lib/format';
 import { Badge, Button, Field, Input, LoadingBlock, Modal, Select, Switch, Textarea, cx, useToast } from '../../../components/ui';

@@ -129,9 +129,9 @@ CREATE TABLE ai_usage (
 CREATE INDEX ai_usage_tenant_idx ON ai_usage (tenant_id, created_at DESC);
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON ai_providers, ai_knowledge_bases, ai_documents, ai_agents, ai_pending TO plataforma_app;
-GRANT SELECT, INSERT, DELETE ON ai_chunks TO plataforma_app;
-GRANT SELECT, INSERT ON ai_usage TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ai_providers, ai_knowledge_bases, ai_documents, ai_agents, ai_pending TO jarvis_app;
+GRANT SELECT, INSERT, DELETE ON ai_chunks TO jarvis_app;
+GRANT SELECT, INSERT ON ai_usage TO jarvis_app;
 
 DO $$
 DECLARE t text;
@@ -140,6 +140,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, CreditCard, Headset, History, ImageUp, Smartphone, Trash2, UserRound } from 'lucide-react';
-import { LIMIT_KEYS, FEATURE_KEYS, type FeatureKey, type LimitKey, type TenantSettings } from '@plataforma/shared';
+import { LIMIT_KEYS, FEATURE_KEYS, type FeatureKey, type LimitKey, type TenantSettings } from '@jarvis/shared';
 import { api, errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { SUB_STATUS, actionLabel, fmtDate, fmtDateTime, fmtMoney } from '../../lib/format';

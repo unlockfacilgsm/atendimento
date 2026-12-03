@@ -37,7 +37,7 @@ function PlatformLogin({ onDone }: { onDone: () => Promise<void> }) {
     } catch (err) { setError(errorMessage(err)); } finally { setLoading(false); }
   }
   return (
-    <AuthLayout title="Administração da plataforma" subtitle="Acesso restrito aos administradores do SaaS.">
+    <AuthLayout title="Administração do Jarvis" subtitle="Acesso restrito aos administradores do SaaS.">
       <Card className="p-6">
         <form className="space-y-4" onSubmit={submit}>
           {!needTotp ? <>

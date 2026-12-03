@@ -1,4 +1,4 @@
-import { BLOCKS, isOpenAt, renderTemplate, type BotGraph, type BotNode, type BusinessHours } from '@plataforma/shared';
+import { BLOCKS, isOpenAt, renderTemplate, type BotGraph, type BotNode, type BusinessHours } from '@jarvis/shared';
 
 // Motor dos chatbots. Não conhece banco nem WhatsApp: recebe o fluxo, o estado
 // e um evento, e age pelo "BotIO". O mesmo motor roda de verdade (runtime.ts)

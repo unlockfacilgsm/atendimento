@@ -129,11 +129,11 @@ CREATE INDEX messages_tenant_month_idx ON messages (tenant_id, created_at) WHERE
 CREATE INDEX messages_body_search_idx ON messages USING gin (to_tsvector('portuguese', coalesce(body, '')));
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE (name, desired_state, settings), DELETE ON wa_connections TO plataforma_app;
-GRANT SELECT ON wa_events TO plataforma_app;
-GRANT SELECT, INSERT ON media_files TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE ON contacts, conversations, messages TO plataforma_app;
--- wa_auth: nenhum grant para plataforma_app.
+GRANT SELECT, INSERT, UPDATE (name, desired_state, settings), DELETE ON wa_connections TO jarvis_app;
+GRANT SELECT ON wa_events TO jarvis_app;
+GRANT SELECT, INSERT ON media_files TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE ON contacts, conversations, messages TO jarvis_app;
+-- wa_auth: nenhum grant para jarvis_app.
 
 ALTER TABLE wa_connections ENABLE ROW LEVEL SECURITY; ALTER TABLE wa_connections FORCE ROW LEVEL SECURITY;
 ALTER TABLE wa_auth ENABLE ROW LEVEL SECURITY;        ALTER TABLE wa_auth FORCE ROW LEVEL SECURITY;
@@ -151,10 +151,10 @@ CREATE POLICY tenant_isolation ON contacts USING (tenant_id = app_tenant()) WITH
 CREATE POLICY tenant_isolation ON conversations USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant());
 CREATE POLICY tenant_isolation ON messages USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant());
 
-CREATE POLICY owner_all ON wa_connections TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON wa_auth TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON wa_events TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON media_files TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON contacts TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON conversations TO plataforma_owner USING (true) WITH CHECK (true);
-CREATE POLICY owner_all ON messages TO plataforma_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON wa_connections TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON wa_auth TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON wa_events TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON media_files TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON contacts TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON conversations TO jarvis_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON messages TO jarvis_owner USING (true) WITH CHECK (true);

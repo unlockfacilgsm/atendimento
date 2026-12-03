@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BotGraph } from '@plataforma/shared';
+import type { BotGraph } from '@jarvis/shared';
 import { systemPool } from '../src/db/pool.js';
 import { matchMenu, runBot, startState, validateAnswer, type BotIO } from '../src/services/bot/engine.js';
 import { runBotTimers } from '../src/services/attendance-jobs.js';

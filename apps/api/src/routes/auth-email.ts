@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { emailSchema, passwordSchema, signupSchema } from '@plataforma/shared';
+import { emailSchema, passwordSchema, signupSchema } from '@jarvis/shared';
 import { config } from '../config.js';
 import { withSystem } from '../db/pool.js';
 import { AppError, badRequest } from '../lib/errors.js';

@@ -14,8 +14,8 @@ Tudo roda em Docker: Postgres, Redis, API, worker e Caddy (painel + HTTPS autom�
 ## 2. Código e configuração
 
 ```bash
-sudo mkdir -p /opt/plataforma && sudo chown $USER /opt/plataforma
-git clone <repositório> /opt/plataforma && cd /opt/plataforma
+sudo mkdir -p /opt/jarvis && sudo chown $USER /opt/jarvis
+git clone <repositório> /opt/jarvis && cd /opt/jarvis
 cp infra/.env.prod.example infra/.env.prod
 nano infra/.env.prod          # preencher domínio, e-mail, senhas e chaves (os comandos para gerar estão no arquivo)
 chmod 600 infra/.env.prod
@@ -56,11 +56,11 @@ As migrations do banco rodam sozinhas quando a API e o worker sobem.
 chmod +x infra/backup/*.sh
 infra/backup/backup.sh                       # teste manual
 crontab -e                                   # diário às 3h30:
-30 3 * * * cd /opt/plataforma && infra/backup/backup.sh >> /var/log/plataforma-backup.log 2>&1
+30 3 * * * cd /opt/jarvis && infra/backup/backup.sh >> /var/log/jarvis-backup.log 2>&1
 ```
 
 - Gera `db-*.dump` (banco) e `arquivos-*.tgz` (mídias) em `BACKUP_DIR`, mantém `BACKUP_KEEP_DAYS` dias e confere se o dump abre.
-- **Copie os backups para fora do servidor** (outro provedor), por exemplo com `rclone sync /var/backups/plataforma remoto:plataforma`.
+- **Copie os backups para fora do servidor** (outro provedor), por exemplo com `rclone sync /var/backups/jarvis remoto:jarvis`.
 - Restaurar: `infra/backup/restore.sh <db-....dump> <arquivos-....tgz>` (pede confirmação, para os serviços, restaura e sobe de novo).
   O caminho dump → restauração foi testado (tabelas, Row-Level Security e permissões voltam iguais).
 - Faça um teste de restauração por mês num servidor de teste.
@@ -77,7 +77,7 @@ crontab -e                                   # diário às 3h30:
 ## 7. Atualizar a versão
 
 ```bash
-cd /opt/plataforma && infra/backup/backup.sh && git pull
+cd /opt/jarvis && infra/backup/backup.sh && git pull
 docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.prod up -d --build
 ```
 

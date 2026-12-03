@@ -75,8 +75,8 @@ CREATE UNIQUE INDEX invites_open_email_idx ON invites (tenant_id, email) WHERE a
 ALTER TABLE invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invites FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON invites USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant());
-CREATE POLICY owner_all ON invites TO plataforma_owner USING (true) WITH CHECK (true);
+CREATE POLICY owner_all ON invites TO jarvis_owner USING (true) WITH CHECK (true);
 
-GRANT SELECT, INSERT, UPDATE ON invites TO plataforma_app;
-GRANT ALL ON email_codes, trusted_devices, auth_failures, invites TO plataforma_system;
-GRANT USAGE ON SEQUENCE auth_failures_id_seq TO plataforma_system;
+GRANT SELECT, INSERT, UPDATE ON invites TO jarvis_app;
+GRANT ALL ON email_codes, trusted_devices, auth_failures, invites TO jarvis_system;
+GRANT USAGE ON SEQUENCE auth_failures_id_seq TO jarvis_system;

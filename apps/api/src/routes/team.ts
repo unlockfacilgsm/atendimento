@@ -1,7 +1,7 @@
 import { patchSchema } from '../lib/zod.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { ALL_PERMISSIONS, emailSchema, passwordSchema, type Permission } from '@plataforma/shared';
+import { ALL_PERMISSIONS, emailSchema, passwordSchema, type Permission } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { hashPassword, randomToken, temporaryPassword } from '../lib/crypto.js';

@@ -1,5 +1,5 @@
 import { emitWebhook } from './webhooks.js';
-import { renderTemplate } from '@plataforma/shared';
+import { renderTemplate } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { mediaUrl } from '../lib/signed-url.js';

@@ -4,7 +4,7 @@ import {
   AlarmClock, BellRing, Bot, CalendarDays, Clock, FileText, Flag, GitBranch, Image, KeyRound, List, MessageCircleQuestion, MessageSquare,
   Mic, Play, Repeat, SquareStack, Star, StickyNote, Tag, TagsIcon, UserRound, Users, Variable, XCircle, Sparkles,
 } from 'lucide-react';
-import { BLOCKS, CONDITION_OPS, CONDITION_SOURCES, type BlockCategory, type BotNodeType } from '@plataforma/shared';
+import { BLOCKS, CONDITION_OPS, CONDITION_SOURCES, type BlockCategory, type BotNodeType } from '@jarvis/shared';
 import { cx } from '../../../components/ui';
 
 export interface BlockData extends Record<string, unknown> {

@@ -61,8 +61,8 @@ CREATE INDEX IF NOT EXISTS messages_tenant_created_idx ON messages (tenant_id, c
 CREATE INDEX IF NOT EXISTS messages_conv_dir_idx ON messages (conversation_id, direction, created_at);
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON api_tokens, webhooks TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE ON webhook_deliveries TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON api_tokens, webhooks TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE ON webhook_deliveries TO jarvis_app;
 
 DO $$
 DECLARE t text;
@@ -71,6 +71,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

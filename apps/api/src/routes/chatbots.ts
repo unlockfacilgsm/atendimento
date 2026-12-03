@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { BLOCKS, emptyGraph, validateGraph, type BotGraph, type BotNode, type BotNodeType } from '@plataforma/shared';
+import { BLOCKS, emptyGraph, validateGraph, type BotGraph, type BotNode, type BotNodeType } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { mediaUrl } from '../lib/signed-url.js';
@@ -290,7 +290,7 @@ export async function chatbotRoutes(app: FastifyInstance) {
       const tagName = async (id: string) => (await db.query('SELECT name FROM tags WHERE id = $1', [id])).rows[0]?.name ?? 'etiqueta removida';
       const deptName = async (id: string) => (await db.query('SELECT name FROM departments WHERE id = $1', [id])).rows[0]?.name ?? 'departamento removido';
       const now = b.now ? new Date(b.now) : new Date();
-      const { firstName, timeValues } = await import('@plataforma/shared');
+      const { firstName, timeValues } = await import('@jarvis/shared');
       const io: BotIO = {
         timezone, now: () => now, holidays: attendance.holidays.map(h => h.date),
         baseValues: async () => ({ nome: b.contact.name, primeiro_nome: firstName(b.contact.name), telefone: '+55 11 90000-0000', atendente: '', departamento: '', empresa: company, ...timeValues(timezone, now) }),

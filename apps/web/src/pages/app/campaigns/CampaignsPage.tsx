@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Copy, ImageIcon, Megaphone, Pause, Pencil, Play, Plus, Rocket, Trash2, Users } from 'lucide-react';
-import { TEMPLATE_VARS } from '@plataforma/shared';
+import { TEMPLATE_VARS } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import {

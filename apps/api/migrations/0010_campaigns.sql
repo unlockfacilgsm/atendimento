@@ -104,9 +104,9 @@ CREATE TABLE followup_log (
 CREATE INDEX followup_log_idx ON followup_log (rule_id, conversation_id, created_at DESC);
 
 -- ================================================================ permissões e RLS
-GRANT SELECT, INSERT, UPDATE, DELETE ON campaigns, scheduled_messages, followup_rules TO plataforma_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON campaign_recipients TO plataforma_app;
-GRANT SELECT ON followup_log TO plataforma_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON campaigns, scheduled_messages, followup_rules TO jarvis_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON campaign_recipients TO jarvis_app;
+GRANT SELECT ON followup_log TO jarvis_app;
 
 DO $$
 DECLARE t text;
@@ -115,6 +115,6 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
     EXECUTE format('CREATE POLICY tenant_isolation ON %I USING (tenant_id = app_tenant()) WITH CHECK (tenant_id = app_tenant())', t);
-    EXECUTE format('CREATE POLICY owner_all ON %I TO plataforma_owner USING (true) WITH CHECK (true)', t);
+    EXECUTE format('CREATE POLICY owner_all ON %I TO jarvis_owner USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;

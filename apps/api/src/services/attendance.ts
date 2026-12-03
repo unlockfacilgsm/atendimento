@@ -2,7 +2,7 @@ import { emitConversationEvent, emitWebhook, messagePayload } from './webhooks.j
 import {
   DEFAULT_ATTENDANCE, DEFAULT_TENANT_SETTINGS, firstName, isOpenAt, renderTemplate, timeValues,
   type AttendanceSettings, type BusinessHours, type Permission,
-} from '@plataforma/shared';
+} from '@jarvis/shared';
 import { systemPool, type Db } from '../db/pool.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { publishTenant } from '../lib/realtime-bus.js';

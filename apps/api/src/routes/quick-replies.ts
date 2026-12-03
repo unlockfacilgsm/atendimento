@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { renderTemplate } from '@plataforma/shared';
+import { renderTemplate } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { mediaUrl } from '../lib/signed-url.js';

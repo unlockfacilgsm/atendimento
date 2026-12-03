@@ -1,4 +1,4 @@
-import { API_SCOPES, WEBHOOK_EVENTS } from '@plataforma/shared';
+import { API_SCOPES, WEBHOOK_EVENTS } from '@jarvis/shared';
 
 // Documento OpenAPI da API pública (v1). Servido em /api/v1/openapi.json e na tela /api/v1/docs.
 
@@ -35,7 +35,7 @@ const ContactInput = {
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
-    title: 'API da plataforma de atendimento',
+    title: 'API do Jarvis',
     version: '1.0.0',
     description: [
       'API REST para integrar seu sistema (loja, ERP, site) com o atendimento por WhatsApp.',

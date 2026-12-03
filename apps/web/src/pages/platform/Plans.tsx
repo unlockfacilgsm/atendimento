@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
-import { FEATURE_KEYS, LIMIT_KEYS, type FeatureKey, type LimitKey } from '@plataforma/shared';
+import { FEATURE_KEYS, LIMIT_KEYS, type FeatureKey, type LimitKey } from '@jarvis/shared';
 import { platformApi, errorMessage } from '../../lib/api';
 import { fmtMoney } from '../../lib/format';
 import { Badge, Button, Card, Checkbox, ErrorBlock, Field, Input, LoadingBlock, Modal, PageHeader, Select, Textarea, useToast } from '../../components/ui';

@@ -8,7 +8,7 @@ export interface AccessClaims {
   tid?: string;         // empresa (só kind = tenant)
 }
 
-const ISSUER = 'plataforma';
+const ISSUER = 'jarvis';
 
 export async function signAccessToken(c: AccessClaims): Promise<string> {
   return new SignJWT({ sid: c.sid, kind: c.kind, ...(c.tid ? { tid: c.tid } : {}) })

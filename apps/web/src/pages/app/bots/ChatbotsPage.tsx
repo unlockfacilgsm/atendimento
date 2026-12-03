@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bot, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
-import { TRIGGER_TYPES, type TriggerType } from '@plataforma/shared';
+import { TRIGGER_TYPES, type TriggerType } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { fmtRelative } from '../../../lib/format';
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorBlock, Field, Input, LoadingBlock, Modal, PageHeader, Select, Switch, useToast } from '../../../components/ui';

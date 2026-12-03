@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Ban, LogOut, Play, Plus, Trash2 } from 'lucide-react';
-import { LIMIT_KEYS, SUBSCRIPTION_STATUS, type LimitKey } from '@plataforma/shared';
+import { LIMIT_KEYS, SUBSCRIPTION_STATUS, type LimitKey } from '@jarvis/shared';
 import { platformApi, errorMessage } from '../../lib/api';
 import { SUB_STATUS, TENANT_STATUS, actionLabel, fmtDate, fmtDateTime, fmtMoney } from '../../lib/format';
 import { Badge, Button, Card, CardHeader, Checkbox, ConfirmDialog, ErrorBlock, Field, Input, LoadingBlock, Modal, PageHeader, Select, Textarea, useToast } from '../../components/ui';

@@ -1,4 +1,4 @@
-import type { TenantSettings } from '@plataforma/shared';
+import type { TenantSettings } from '@jarvis/shared';
 
 // Datas sempre no fuso e no formato configurados pela empresa.
 let prefs: Pick<TenantSettings, 'timezone' | 'dateFormat' | 'timeFormat'> = {

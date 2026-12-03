@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { emailSchema, hexColor } from '@plataforma/shared';
+import { emailSchema, hexColor } from '@jarvis/shared';
 import type { Db } from '../db/pool.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';

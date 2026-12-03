@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileText, Play, RotateCcw, SendHorizontal, TimerOff } from 'lucide-react';
-import type { BotGraph } from '@plataforma/shared';
+import type { BotGraph } from '@jarvis/shared';
 import { api, errorMessage } from '../../../lib/api';
 import { Button, Input, cx } from '../../../components/ui';
 import { formatWa } from '../inbox/util';
