@@ -26,7 +26,7 @@ export async function prepare(page: Page, s: Screen) {
     await page.route('**/smart/admin/me', r => r.fulfill({ status: 401, json: { error: 'sessão' } }));
     await page.route('**/api/staff/token', r => r.fulfill({ status: 401, json: { error: 'Entre na sua conta.' } }));
   }
-  await page.goto(url);
+  await page.goto(url).catch(() => page.goto(url)); // "Sair" recarrega a página e pode cancelar a primeira tentativa
   await settle(page);
   if (s.open) { await page.evaluate(sel => (document.querySelector(sel) as HTMLElement).click(), s.open); await settle(page); }
 }
